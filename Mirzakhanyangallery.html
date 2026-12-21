@@ -25,6 +25,7 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
 <style>
 .top{position:sticky;top:0;z-index:5;background:var(--pan);border-bottom:1px solid var(--line);app-region:drag;-webkit-app-region:drag}
 .top button,.top select,.top input,.top label,.top a{app-region:no-drag;-webkit-app-region:no-drag}
+body.ovl .top,body.ovl .top *{app-region:no-drag!important;-webkit-app-region:no-drag!important}
 .desk .top .r1{padding-left:88px}
 .r1,.r2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px}
 .r2{border-top:1px solid var(--line);padding-block:8px;font-size:14px}
@@ -746,8 +747,10 @@ const LMAX=8000,lmax=()=>Math.min(LMAX,Math.ceil(Math.max(innerWidth,innerHeight
 let lpSrc=null;
 function fit(){
  const box=$('#lpBox'),st=$('#lpStage'),cv=$('#lpCv');if(!cv.width)return;
- if(S.zoom){st.style.width=cv.width/devicePixelRatio+'px';st.style.height=cv.height/devicePixelRatio+'px'}
- else{const k=Math.min((box.clientWidth-24)/cv.width,(box.clientHeight-24)/cv.height,1/devicePixelRatio*4);st.style.width=cv.width*k+'px';st.style.height=cv.height*k+'px'}
+ const k0=Math.min((box.clientWidth-24)/cv.width,(box.clientHeight-24)/cv.height,1/devicePixelRatio*4);
+ /* zoom: real pixels 1:1, but never less than 2.5 times the fitted size (small RAW previews) */
+ const k=S.zoom?Math.max(1/devicePixelRatio,k0*2.5):k0;
+ st.style.width=cv.width*k+'px';st.style.height=cv.height*k+'px'
 }
 function paint(c){const cv=$('#lpCv');cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);fit()}
 function loupeTags(){
@@ -767,7 +770,7 @@ function buildStrip(){
 $('#lpStrip').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('#lpStrip').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 function showLoupe(){
  const p=S.vis[S.cur];if(!p)return;
- S.mode='loupe';$('#lp').hidden=false;$('#lpName').textContent=p.name;
+ S.mode='loupe';$('#lp').hidden=false;document.body.classList.add('ovl');$('#lpName').textContent=p.name;
  buildStrip();loupeTags();
  const on=$('#lpStrip').querySelector(`img[data-i="${p.vi}"]`);on&&on.scrollIntoView({inline:'center',block:'nearest'});
  drawMap(p);
@@ -782,7 +785,7 @@ function drawMap(p){
  const mx=Math.max(...p.tiles)||1;
  m.innerHTML=p.tiles.map(v=>{const a=Math.pow(v/mx,1.6);return `<i style="background:rgba(61,123,255,${(a*.62).toFixed(2)})"></i>`}).join('');
 }
-function closeOver(){$('#lp').hidden=true;$('#cp').hidden=true;S.mode='grid';S.zoom=false;$('#lpBox').classList.remove('zoom');$('#bZoom').classList.remove('on');markCur(true)}
+function closeOver(){$('#lp').hidden=true;$('#cp').hidden=true;document.body.classList.remove('ovl');S.mode='grid';S.zoom=false;$('#lpBox').classList.remove('zoom');$('#bZoom').classList.remove('on');markCur(true)}
 $('#lpStage').addEventListener('click',e=>{
  const st=$('#lpStage').getBoundingClientRect(),rx=(e.clientX-st.left)/st.width,ry=(e.clientY-st.top)/st.height;
  zoom(rx,ry);
@@ -812,7 +815,7 @@ function showCompare(scene){
  let items=S.vis.filter(q=>q.scene===scene);
  if(!items.length){S.filter='all';render();items=S.vis.filter(q=>q.scene===scene)}
  if(!items.includes(S.vis[S.cur]))S.cur=items[0].vi;
- S.mode='compare';$('#lp').hidden=true;$('#cp').hidden=false;
+ S.mode='compare';$('#lp').hidden=true;$('#cp').hidden=false;document.body.classList.add('ovl');
  const n=items.length;$('#cpGrid').style.setProperty('--cols',n<=2?n:n<=4?2:n<=9?3:4);
  $('#cpTitle').textContent=`Сцена ${scene.n} · ${scene.items.length} фото`;
  $('#cpGrid').innerHTML=items.map(q=>`<div class="cell" data-i="${q.vi}"><canvas></canvas><div><b>${esc(q.name)}</b><span>резкость ${pct(q)}</span><span class="mk"></span></div></div>`).join('');
@@ -1126,7 +1129,7 @@ async function aiPump(){
  aiBusy=false;aiSt('ИИ: глаза и эмоции включены');if(!S.running)regroup(true);
 }
 /* ---------- recent folders as tabs ---------- */
-const recents=()=>{const l=store.get('mzg:dirs');if(Array.isArray(l)&&l.length)return l;const d=store.get('mzg:dir');return d?[d]:[]};
+const recents=()=>{const l=store.get('mzg:dirs');if(Array.isArray(l))return l;const d=store.get('mzg:dir');return d?[d]:[]};
 function addRecent(d){store.set('mzg:dirs',[d,...recents().filter(x=>x!==d)].slice(0,12));drawRecent()}
 function drawRecent(){
  const l=recents(),el=$('#recent');
@@ -1136,12 +1139,23 @@ function drawRecent(){
 }
 $('#recent').addEventListener('click',async e=>{
  const b=e.target.closest('.ft');if(!b)return;const d=b.dataset.dir;
- if(e.target.dataset.x){store.set('mzg:dirs',recents().filter(x=>x!==d));drawRecent();return}
+ if(e.target.dataset.x){store.set('mzg:dirs',recents().filter(x=>x!==d));if(d===S.dir)await closeShoot();drawRecent();return}
  if(d===S.dir)return;
  let ok=false;try{ok=await DK.fs.exists(d)}catch(err){}
  if(!ok)return toast('Папка недоступна: возможно, диск не подключён');
  openDeskDir(d);
 });
+/* close the open shoot: back to the start screen; marks stay saved in its folder */
+async function closeShoot(){
+ if(shT)await shootFlush();
+ for(const m of [...Q,...LQ]){const j=jobs.get(m.id);jobs.delete(m.id);if(j)j.rej(new Error('closed'))}Q.length=0;LQ.length=0;
+ if(S.mode!=='grid'){$('#lp').hidden=true;$('#cp').hidden=true;document.body.classList.remove('ovl');S.mode='grid';S.zoom=false}
+ S.photos=[];S.scenes=[];S.vis=[];S.groups=[];S.cur=0;S.restored=false;S.shown=null;S.dir=null;S.running=false;cache.clear();SH=null;shDir=null;
+ store.set('mzg:dir',null);
+ $('#grid').innerHTML='';$('#scl').innerHTML='';$('#side').innerHTML='<h4>Лица крупно</h4><p class="sub">Выберите кадр.</p>';$('#side').dataset.id='';
+ $('#wrap').hidden=true;$('#keys').hidden=true;$('#empty').hidden=false;$('#bExport').disabled=true;
+ progress();tabs();lrStatus();scrollTo(0,0);toast('Съёмка закрыта. Отметки сохранены в её папке.');
+}
 /* ---------- delete to Trash ---------- */
 const canTrash=()=>!!(DK&&DK.shell&&DK.shell.trashItem&&!DK.native&&S.dir);
 let delList=[];
