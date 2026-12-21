@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mirzakhanyangallery</title>
+<meta name="claude:search" content="Mirzakhanyangallery is a photo culling app for wedding photographers. Load a folder of RAW or JPEG photos; it groups similar shots into scenes, scores focus and exposure, picks the best frame in each scene and marks blurry ones. Review in a dark grid, loupe and side-by-side compare with keyboard shortcuts, then export Lightroom XMP ratings or copy the selects to a folder.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ececee,#141518);--pan:light-dark(#ffffff,#1d1f23);--pan2:light-dark(#f5f5f7,#25282d);--line:light-dark(#d6d7db,#32353b);--ink:light-dark(#16171a,#eeeff1);--mute:light-dark(#5d6068,#9a9ea7);--acc:#3d7bff;--pick:#21b35b;--rej:#e5484d;--gold:#f2b51d;--th:150px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+button{background:var(--pan2);border:1px solid var(--line);border-radius:9px;padding:8px 13px;min-height:38px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ghost{background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--pan);border-bottom:1px solid var(--line);app-region:drag;-webkit-app-region:drag}
+.top button,.top select,.top input,.top label,.top a{app-region:no-drag;-webkit-app-region:no-drag}
+.desk .top .r1{padding-left:88px}
+.r1,.r2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px}
+.r2{border-top:1px solid var(--line);padding-block:8px;font-size:14px}
+.logo{font-weight:700;font-size:19px;letter-spacing:-.01em;margin-right:6px;display:flex;align-items:center;gap:9px}
+.logo i{width:22px;height:22px;border-radius:50%;border:4px solid var(--acc);display:inline-block;position:relative}
+.logo i::after{content:"";position:absolute;right:-7px;top:-7px;width:8px;height:8px;border-radius:50%;background:var(--pick)}
+.sp{flex:1}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.prog b{width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:block}
+.prog u{display:block;height:100%;background:var(--acc);width:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button{min-height:34px;padding:5px 11px;background:none;border-color:transparent;font-weight:600;color:var(--mute)}
+.tabs button.on{background:var(--pan2);border-color:var(--line);color:var(--ink)}
+.tabs em{font-style:normal;opacity:.7;margin-left:5px}
+.ctl{display:flex;align-items:center;gap:7px;color:var(--mute)}
+.ctl input[type=range]{width:110px;accent-color:var(--acc)}
+.ctl[hidden]{display:none}.ctl input[type=checkbox]{accent-color:var(--pick);width:16px;height:16px}
+select{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px}
+.r3{display:flex;gap:6px;overflow-x:auto;padding:6px 18px;border-top:1px solid var(--line)}
+.r3[hidden]{display:none}
+.ft{display:flex;align-items:center;gap:4px;min-height:32px;padding:3px 6px 3px 12px;border-radius:8px;font-size:13px;white-space:nowrap;flex:none}
+.ft.on{border-color:var(--acc);color:var(--acc)}
+.ft s{text-decoration:none;opacity:.55;padding:0 6px;border-radius:5px}.ft s:hover{opacity:1;background:var(--line)}
+.danger{color:var(--rej)}
+.seg{display:flex;gap:2px;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:2px}
+.seg button{min-height:32px;padding:4px 12px;border:0;background:none;color:var(--mute);border-radius:8px}
+.seg button.on{background:var(--pan);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+</style>
+<header class="top">
+ <div class="r1">
+  <div class="logo"><i></i>Mirzakhanyangallery</div>
+  <button class="main" id="bFolder">Открыть папку</button>
+  <button id="bFiles">Добавить файлы</button>
+  <div class="seg" id="viewSeg"><button data-v="scenes" title="Слева сцены, в центре выбранная сцена крупно">Сцены</button><button data-v="grid" title="Все кадры подряд">Все кадры</button></div>
+  <div class="prog" id="prog" hidden><b><u id="progBar"></u></b><span id="progTxt"></span></div><span class="prog" id="aiSt"></span><span class="prog" id="lrSt"></span>
+  <span class="sp"></span>
+  <button id="bInstall" hidden>Установить на Mac</button>
+  <label class="ctl" id="askWrap" hidden title="Показывать подтверждение перед отправкой кадров в Корзину"><input type="checkbox" id="delAsk" checked> Спрашивать перед удалением</label>
+  <button id="bDel" class="danger" hidden>Удалить брак</button>
+  <button id="bExport" disabled>Экспорт</button>
+ </div>
+ <div class="r2">
+  <div class="tabs" id="tabs"></div>
+  <span class="sp"></span>
+  <label class="ctl">Сцены: строже<input type="range" id="sens" min="1" max="10" value="5">шире</label>
+  <label class="ctl">Лучших в сцене <select id="per"><option>1</option><option>2</option><option>3</option></select></label>
+  <label class="ctl">Размер<input type="range" id="size" min="100" max="280" value="150"></label>
+  <label class="ctl" id="lrWrap" hidden title="Сразу записывать звёзды и метки в XMP рядом с RAW, чтобы Lightroom видел отбор"><input type="checkbox" id="lrSync" checked> Сразу в Lightroom</label>
+  <button id="bAuto" class="ghost">Автоотбор заново</button>
+  <label class="ctl" id="aiAutoWrap" hidden title="После анализа съёмки ИИ-отбор Claude запускается сам"><input type="checkbox" id="aiAuto" checked> ИИ сам</label>
+  <button id="bClaude" class="main" hidden>ИИ-отбор Claude</button>
+  <button id="bKey" class="ghost" hidden title="Ключ Claude API для ИИ-отбора">Ключ ИИ</button>
+ </div>
+ <div class="r3" id="recent" hidden></div>
+ <input type="file" id="inFolder" webkitdirectory multiple hidden>
+ <input type="file" id="inFiles" multiple hidden accept=".jpg,.jpeg,.png,.webp,.cr2,.cr3,.crw,.nef,.nrw,.arw,.srf,.sr2,.raf,.rw2,.orf,.pef,.dng,.3fr,.fff,.rwl,.raw,.srw,.iiq,.erf">
+</header>
+
+<style>
+.empty{max-width:1240px;margin:0 auto;padding:28px 18px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:820px){.empty{grid-template-columns:minmax(0,1fr)}}
+.empty[hidden]{display:none}
+.drop{border:2px dashed var(--line);border-radius:18px;background:var(--pan);padding:26px;display:grid;gap:16px;transition:border-color .2s}
+.drop.over{border-color:var(--acc)}
+.sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sheet div{aspect-ratio:3/2;border-radius:6px;position:relative;background:linear-gradient(160deg,#6f6a73,#2f3036)}
+.sheet div:nth-child(3n){background:linear-gradient(200deg,#c9b8a6,#5d5149)}
+.sheet div:nth-child(4n+1){background:linear-gradient(170deg,#9aa7b3,#3b4652)}
+.sheet .p{outline:3px solid var(--pick)}.sheet .x{opacity:.4;outline:3px solid var(--rej)}
+.sheet .b::after{content:"Лучший";position:absolute;left:5px;top:5px;font-size:11px;font-weight:700;background:var(--gold);color:#111;padding:1px 6px;border-radius:5px}
+.empty h1{font-size:clamp(30px,4.4vw,46px);line-height:1.06;margin:0 0 14px;letter-spacing:-.02em}
+.empty p{color:var(--mute);margin:0 0 12px;max-width:60ch}
+.steps{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.steps li{display:flex;gap:12px;align-items:baseline}.steps b{color:var(--acc);font-size:18px}
+.dbtn{display:flex;gap:10px;flex-wrap:wrap}
+.fmt{font-size:13px;color:var(--mute)}
+</style>
+<section class="empty" id="empty">
+ <div class="drop" id="drop">
+  <div class="sheet"><div class="p b"></div><div></div><div class="x"></div><div></div><div></div><div class="p b"></div><div></div><div class="x"></div><div class="p b"></div><div></div><div></div><div class="x"></div></div>
+  <div class="dbtn"><button class="main" id="bResume" hidden></button><button class="main" id="bFolder2">Открыть папку со съёмкой</button><button id="bFiles2">Выбрать файлы</button></div>
+  <div class="fmt">Или перетащите папку сюда. RAW: CR2, CR3, NEF, ARW, RAF, RW2, ORF, PEF, DNG и другие, а также JPEG. Фото обрабатываются на вашем компьютере. Только ИИ-отбор Claude отправляет в Claude уменьшенные копии кадров.</div>
+ </div>
+ <div>
+  <h1>Отбор свадебной съёмки за минуты, а не за вечер</h1>
+  <p>Программа разбивает съёмку на сцены, оценивает резкость и экспозицию каждого кадра, выбирает лучший в серии и отмечает смазанные. Вы просматриваете результат и правите отметки.</p>
+  <ul class="steps">
+   <li><b>1</b><span>Откройте папку с RAW или JPEG.</span></li>
+   <li><b>2</b><span>Проверьте отбор: <kbd>P</kbd> оставить, <kbd>X</kbd> в брак, <kbd>1–5</kbd> звёзды, <kbd>Пробел</kbd> крупный просмотр.</span></li>
+   <li><b>3</b><span>Экспортируйте рейтинги в Lightroom (XMP) или скопируйте отобранные кадры в отдельную папку.</span></li>
+  </ul>
+ </div>
+</section>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.wrap[hidden]{display:none}
+.side{position:sticky;top:var(--hh,110px);height:calc(100vh - var(--hh,110px) - 34px);overflow:auto;border-left:1px solid var(--line);background:var(--pan);padding:14px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side,.lside{display:none}}
+.wrap.sv{grid-template-columns:250px minmax(0,1fr) 300px}
+.scl{position:sticky;top:var(--hh,110px);height:calc(100vh - var(--hh,110px) - 34px);overflow:auto;border-right:1px solid var(--line);background:var(--pan);padding:12px 10px}
+.scl[hidden]{display:none}
+.scl h4{margin:0 4px 10px;font-size:15px}.scl h4 .sub{font-weight:600}
+.si{display:grid;gap:4px;padding:7px;margin-bottom:6px;border-radius:10px;border:2px solid transparent;background:var(--pan2);cursor:pointer}
+.si:hover{border-color:var(--line)}.si.on{border-color:var(--acc)}
+.si .th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.si .th img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:4px;display:block}
+.si b{font-size:13px}.si b span{font-weight:600;color:var(--mute)}
+.si .cnt{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:12px;color:var(--mute)}.si .cnt i{font-style:normal}
+.sv #grid .ph{height:calc(var(--th) * 1.75)}
+@media(max-width:900px){.wrap.sv{grid-template-columns:minmax(0,1fr)}.scl{display:none!important}}
+.side h4,.lside h4{margin:0 0 2px;font-size:15px}.sub{color:var(--mute);font-size:12.5px;margin:0 0 10px}
+.faces{display:grid;gap:10px}
+.faces figure{margin:0;border-radius:9px;overflow:hidden;background:var(--pan2);cursor:pointer}
+.faces canvas{width:100%;display:block}
+.faces figcaption{padding:5px 8px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center;width:auto;min-width:0}
+.fi{width:100%;color:var(--mute)}.fi.w{color:var(--rej);font-weight:700}
+#grid{padding:8px 18px 80px;max-width:2200px;margin:0 auto;width:100%}
+.scene{padding:14px 0 6px;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 420px}
+.lab{position:absolute;left:7px;bottom:7px;width:13px;height:13px;border-radius:50%;border:2px solid #fff}
+.scene header{display:flex;align-items:center;gap:12px;margin-bottom:9px;flex-wrap:wrap}
+.scene h3{margin:0;font-size:16px}.scene header span{color:var(--mute);font-size:13px}
+.scene header button{min-height:30px;padding:3px 10px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.card{margin:0;display:flex;flex-direction:column;border-radius:10px;background:var(--pan);border:2px solid transparent;padding:4px;cursor:pointer}
+.card.cur{border-color:var(--acc)}
+.ph{height:var(--th);position:relative;border-radius:7px;overflow:hidden;background:var(--pan2)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card.reject .ph img{opacity:.38}
+.crown{position:absolute;left:6px;top:6px;background:var(--gold);color:#111;font:700 11px/1 Manrope,sans-serif;padding:4px 7px;border-radius:6px;font-style:normal}
+.flag{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;display:none;place-items:center;color:#fff;font:700 13px/1 Manrope,sans-serif;font-style:normal}
+.pick .flag{display:grid;background:var(--pick)}.pick .flag::after{content:"✓"}
+.reject .flag{display:grid;background:var(--rej)}.reject .flag::after{content:"✕"}
+.card.pick{border-color:color-mix(in srgb,var(--pick) 60%,transparent)}.card.reject{border-color:color-mix(in srgb,var(--rej) 45%,transparent)}
+.card.cur{border-color:var(--acc)}
+figcaption{width:0;min-width:100%;padding:5px 3px 1px;font-size:12px;display:grid;gap:2px}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.meta{display:flex;align-items:center;gap:6px;font-weight:700}
+.bar{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden;display:block;max-width:90px}
+.bar u{display:block;height:100%;background:var(--pick)}
+.bar.lo u{background:var(--rej)}.bar.mid u{background:var(--gold)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;min-height:0}
+.tags i{font-style:normal;font-size:11px;padding:0 6px;border-radius:5px;background:var(--pan2);color:var(--mute)}
+.tags i.w{color:var(--rej)}
+.tags i.ai{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--acc)}
+.stars{color:var(--gold);letter-spacing:1px;min-height:12px;font-size:12px}
+.errs{color:var(--mute);font-size:13px;padding:16px 0}
+.nores{padding:40px 0;color:var(--mute)}
+.keys{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:7px 18px;font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 16px;z-index:4}
+kbd{font:600 12px Manrope,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--pan2);color:var(--ink)}
+</style>
+<div class="wrap" id="wrap" hidden><aside class="scl" id="scl" hidden></aside><main id="grid"></main><aside class="side" id="side"><h4>Лица крупно</h4><p class="sub">Выберите кадр.</p></aside></div>
+<div class="keys" id="keys" hidden><span><kbd>←</kbd><kbd>→</kbd> кадр</span><span><kbd>↑</kbd><kbd>↓</kbd> сцена</span><span><kbd>Пробел</kbd> крупно</span><span><kbd>P</kbd> отбор</span><span><kbd>X</kbd> брак</span><span><kbd>U</kbd> снять</span><span><kbd>1</kbd>–<kbd>5</kbd> звёзды, <kbd>0</kbd> сброс</span><span><kbd>6</kbd>–<kbd>9</kbd> цвет</span><span><kbd>⌘</kbd><kbd>Z</kbd> отменить</span><span><kbd>C</kbd> сравнить сцену</span><span><kbd>F</kbd> карта фокуса</span><span><kbd>Z</kbd> 100%</span><span><kbd>Esc</kbd> назад</span></div>
+
+<style>
+.over{position:fixed;inset:0;z-index:20;background:light-dark(#e4e4e7,#0d0e10);display:flex;flex-direction:column}
+.over[hidden]{display:none}
+.lbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 14px;background:var(--pan);border-bottom:1px solid var(--line);app-region:drag;-webkit-app-region:drag}
+.lbar button{app-region:no-drag;-webkit-app-region:no-drag;min-height:34px;padding:5px 11px}
+.desk .lbar{padding-left:88px}
+.lbar b{font-size:15px}.lbar .inf{color:var(--mute);font-size:13px}
+.lbar .on{border-color:var(--acc);color:var(--acc)}
+.pk{color:var(--pick)}.rj{color:var(--rej)}
+.box{flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;position:relative}
+.box.zoom{overflow:auto;place-items:start;display:block}
+.stage{position:relative;cursor:zoom-in}.box.zoom .stage{cursor:zoom-out}
+.stage canvas{width:100%;height:100%;display:block}
+.fmap{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);pointer-events:none}
+.fmap[hidden]{display:none}
+.fmap i{border:1px solid rgba(255,255,255,.08)}
+.ltag{position:absolute;left:14px;top:12px;display:flex;gap:6px;z-index:2}
+.ltag i{font-style:normal;font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;color:#fff}
+.lrow{flex:1;min-height:0;display:flex}.lrow .box{flex:1;min-width:0}
+.lside{width:280px;flex:none;border-left:1px solid var(--line);background:var(--pan);overflow:auto;padding:12px}
+.strip{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;background:var(--pan);border-top:1px solid var(--line)}
+.sl{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 6px 0 10px;border-left:2px solid var(--line);font-size:11.5px;font-weight:700;color:var(--mute);white-space:nowrap}
+.strip{min-height:90px}
+.strip img{height:72px;border-radius:5px;border:2px solid transparent;cursor:pointer;flex:none}
+.strip img.on{border-color:var(--acc)}.strip img.pick{outline:2px solid var(--pick)}.strip img.reject{opacity:.4}
+.cgrid{flex:1;min-height:0;display:grid;gap:8px;padding:8px;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.cell{display:flex;flex-direction:column;min-height:0;border:2px solid transparent;border-radius:9px;background:var(--pan);padding:4px;cursor:pointer}
+.cell.on{border-color:var(--acc)}.cell.pick{box-shadow:inset 0 0 0 2px var(--pick)}.cell.reject canvas{opacity:.4}
+.cell canvas{flex:1;min-height:0;width:100%;object-fit:contain}
+.cell div{font-size:12.5px;display:flex;gap:8px;padding:3px 4px 0;color:var(--mute)}.cell div b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-weight:600;z-index:40;max-width:90vw}
+.toast[hidden]{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(560px,100%);max-height:90vh;overflow:auto;display:grid;gap:14px}
+.mbox h2{margin:0;font-size:22px}.mbox p{margin:0;color:var(--mute);font-size:14px}
+.mbox .grp{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.mbox .grp b{font-size:15px}
+.mbox label{display:flex;gap:8px;align-items:center;font-size:14px}
+.sum{display:flex;gap:16px;flex-wrap:wrap;font-weight:700}.sum span{color:var(--mute);font-weight:600}
+</style>
+<div class="over" id="lp" hidden>
+ <div class="lbar"><b id="lpName"></b><span class="inf" id="lpInfo"></span><span class="sp" style="flex:1"></span>
+  <button data-k="KeyF" id="bMap">Карта фокуса</button><button data-k="KeyZ" id="bZoom">100%</button><button data-k="KeyC">Сравнить</button><button data-k="KeyX" class="rj">Брак</button><button data-k="KeyP" class="pk">Отбор</button><button data-k="Escape">Закрыть</button></div>
+ <div class="lrow"><div class="box" id="lpBox"><div class="ltag" id="lpTag"></div><div class="stage" id="lpStage"><canvas id="lpCv"></canvas><div class="fmap" id="lpMap" hidden></div></div></div><aside class="lside" id="lpSide"></aside></div>
+ <div class="strip" id="lpStrip"></div>
+</div>
+<div class="over" id="cp" hidden>
+ <div class="lbar"><b id="cpTitle"></b><span class="inf">Клик или стрелки выбирают кадр, P и X ставят отметку, Пробел открывает крупно</span><span style="flex:1"></span><button data-k="KeyX" class="rj">Брак</button><button data-k="KeyP" class="pk">Отбор</button><button data-k="Escape">Закрыть</button></div>
+ <div class="cgrid" id="cpGrid"></div>
+</div>
+<div class="modal" id="ex" hidden><div class="mbox">
+ <h2>Экспорт отбора</h2>
+ <div class="sum" id="exSum"></div>
+ <div class="grp" id="exDesk" hidden><b>Прямо в папку с оригиналами</b><p>Выберите ту же папку, что открывали. В существующих XMP меняются только звёзды и цветная метка, остальные настройки остаются. Оригиналы не перемещаются.</p>
+  <label><input type="checkbox" id="exX" checked> Записать XMP рядом с RAW (рейтинг, брак, зелёная метка)</label>
+  <label><input type="checkbox" id="exC" checked> Скопировать отобранные в подпапку «Mirzakhanyangallery - отбор»</label>
+  <button class="main" id="exGo">Выбрать папку и выполнить</button></div>
+ <div class="grp"><b>Файлы для Lightroom</b><p>ZIP с XMP-файлами для RAW: распакуйте его в папку с оригиналами, и Lightroom при импорте подхватит звёзды, брак и зелёную метку у отобранных.</p>
+  <div class="dbtn"><button id="exZip">Скачать XMP (.zip)</button><button id="exTxt">Список отобранных (.txt)</button><button id="exCopy">Копировать имена</button></div></div>
+ <p id="exNote"></p>
+ <button id="exClose">Закрыть</button>
+</div></div>
+<div class="modal" id="del" hidden><div class="mbox">
+ <h2 id="delT"></h2>
+ <p id="delP"></p>
+ <label><input type="checkbox" id="delSkip"> Больше не спрашивать, сразу отправлять в Корзину</label>
+ <div class="dbtn"><button class="main" id="delGo" style="background:var(--rej);border-color:var(--rej)">Переместить в Корзину</button><button id="delNo">Отмена</button></div>
+</div></div>
+<div class="modal" id="keyM" hidden><div class="mbox">
+ <h2>Ключ Claude для ИИ-отбора</h2>
+ <p>ИИ-отбор смотрит кадры как фотограф: дубли, закрытые глаза, неудачные моменты. Для этого программе нужен ваш ключ Claude API. Его можно получить на сайте <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Оплата идёт с вашего счёта Anthropic, обычно это доли доллара за свадьбу.</p>
+ <p>Ключ хранится только на этом Mac, в Связке ключей. В Claude уходят уменьшенные копии кадров.</p>
+ <input type="password" id="keyIn" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" style="font:inherit;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);color:var(--ink)">
+ <div class="dbtn"><button class="main" id="keyGo">Сохранить и начать</button><button id="keyDel" hidden>Удалить ключ</button><button id="keyNo">Отмена</button></div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW=/\.(cr2|cr3|crw|nef|nrw|arw|srf|sr2|raf|rw2|orf|pef|dng|3fr|fff|rwl|raw|srw|iiq|erf|kdc|mef|mos)$/i;
+const IMG=/\.(jpe?g|png|webp)$/i;
+const S={photos:[],scenes:[],vis:[],filter:'all',cur:0,sens:5,per:1,med:1,running:false,mode:'grid',map:false,zoom:false};
+let nextId=1,DL=null,DK=null;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const skey=p=>'mzg:'+p.rel+':'+p.size;
+
+let tt;function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,ms)}
+
+/* ---------- reading RAW / JPEG ---------- */
+function parseJpeg(b,s){
+ if(b[s]!==0xFF||b[s+1]!==0xD8)return null;
+ let i=s+2,w=0,h=0;const n=b.length;
+ while(i<n-1){
+  if(b[i]!==0xFF)return null;
+  const m=b[i+1];
+  if(m===0xFF){i++;continue}
+  if(m===0xD9)return w?{s,e:i+2,w,h,area:w*h}:null;
+  if((m>=0xD0&&m<=0xD7)||m===0x01){i+=2;continue}
+  if(i+3>=n)return null;
+  const len=(b[i+2]<<8)|b[i+3];
+  if(len<2)return null;
+  if(m===0xC0||m===0xC1||m===0xC2){h=(b[i+5]<<8)|b[i+6];w=(b[i+7]<<8)|b[i+8]}
+  else if(m>=0xC3&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return null;
+  if(m===0xDA){
+   i+=2+len;
+   while(i<n-1){if(b[i]===0xFF){const x=b[i+1];if(x===0||(x>=0xD0&&x<=0xD7)){i+=2;continue}if(x===0xFF){i++;continue}break}i++}
+   continue;
+  }
+  i+=2+len;
+ }
+ return null;
+}
+function bestJpeg(b){
+ let best=null,i=0;const n=b.length-3;
+ while(i<n){
+  if(b[i]===0xFF&&b[i+1]===0xD8&&b[i+2]===0xFF){
+   const r=parseJpeg(b,i);
+   if(r){if(!best||r.area>best.area||(r.area===best.area&&r.e-r.s>best.e-best.s))best=r;i=r.e;continue}
+  }
+  i++;
+ }
+ return best;
+}
+function tiffOrientAt(b,o){
+ if(o+8>b.length)return 0;
+ const le=b[o]===0x49&&b[o+1]===0x49,be=b[o]===0x4D&&b[o+1]===0x4D;if(!le&&!be)return 0;
+ const u16=k=>le?b[k]|(b[k+1]<<8):(b[k]<<8)|b[k+1];
+ const u32=k=>le?(b[k]|(b[k+1]<<8)|(b[k+2]<<16)|(b[k+3]<<24))>>>0:((b[k]<<24)|(b[k+1]<<16)|(b[k+2]<<8)|b[k+3])>>>0;
+ const ifd=o+u32(o+4);if(ifd+2>b.length)return 0;
+ const cnt=u16(ifd);if(cnt>600)return 0;
+ for(let k=0;k<cnt;k++){const e=ifd+2+k*12;if(e+12>b.length)break;if(u16(e)===0x0112){const v=u16(e+8);return v>=1&&v<=8?v:0}}
+ return 0;
+}
+function tiffOrient(b){
+ let r=tiffOrientAt(b,0);if(r)return r;
+ const lim=Math.min(b.length-4,1<<20);
+ for(let i=0;i<lim;i++){
+  if((b[i]===0x49&&b[i+1]===0x49&&b[i+2]===0x2A&&b[i+3]===0)||(b[i]===0x4D&&b[i+1]===0x4D&&b[i+2]===0&&b[i+3]===0x2A)){r=tiffOrientAt(b,i);if(r)return r}
+ }
+ return 1;
+}
+function jpegHasOrient(b){
+ let i=2;
+ while(i<b.length-10&&b[i]===0xFF){
+  const m=b[i+1];if(m===0xDA)break;
+  const len=(b[i+2]<<8)|b[i+3];
+  if(m===0xE1&&b[i+4]===0x45&&b[i+5]===0x78&&b[i+6]===0x69&&b[i+7]===0x66)return tiffOrientAt(b,i+10)>0;
+  i+=2+len;
+ }
+ return false;
+}
+async function preview(file,isRaw,hint){
+ if(hint)return {blob:file,rot:hint.rot||1,w:hint.w||0,time:hint.time||0};
+ const b=new Uint8Array(await file.arrayBuffer());
+ let time=0;
+ const head=new TextDecoder('latin1').decode(b.subarray(0,Math.min(b.length,1<<19)));
+ const m=head.match(/((?:19|20)\d\d):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+ if(m)time=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime()||0;
+ if(!isRaw){const j=parseJpeg(b,0);return {blob:file,rot:1,w:j?j.w:0,time}}
+ const j=bestJpeg(b);if(!j)throw new Error('нет встроенного превью');
+ const sub=b.slice(j.s,j.e);
+ const rot=jpegHasOrient(sub)?1:tiffOrient(b);
+ return {blob:new Blob([sub],{type:'image/jpeg'}),rot,w:j.w,time};
+}
+function mk(w,h){if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c}return new OffscreenCanvas(w,h)}
+function drawRot(src,rot,max){
+ const sw=src.width,sh=src.height,swap=rot===6||rot===8||rot===5||rot===7;
+ const W0=swap?sh:sw,H0=swap?sw:sh,k=Math.min(1,max/Math.max(W0,H0));
+ const W=Math.max(1,Math.round(W0*k)),H=Math.max(1,Math.round(H0*k));
+ const c=mk(W,H),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
+ if(rot===6||rot===5){x.translate(W,0);x.rotate(Math.PI/2)}else if(rot===8||rot===7){x.translate(0,H);x.rotate(-Math.PI/2)}else if(rot===3||rot===4){x.translate(W,H);x.rotate(Math.PI)}
+ x.drawImage(src,0,0,swap?H:W,swap?W:H);
+ return c;
+}
+async function decode(file,isRaw,max,hint){
+ const pv=await preview(file,isRaw,hint);
+ const opt=pv.w>max*1.4?{resizeWidth:Math.round(max*1.4),resizeQuality:'high'}:{};
+ const bmp=await createImageBitmap(pv.blob,opt);
+ const c=drawRot(bmp,pv.rot,max);bmp.close&&bmp.close();
+ return {c,time:pv.time};
+}
+function metrics(c){
+ const W=c.width,H=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;
+ const g=new Float32Array(W*H),hist=new Uint32Array(256);
+ for(let i=0,j=0;i<g.length;i++,j+=4){const v=0.2126*d[j]+0.7152*d[j+1]+0.0722*d[j+2];g[i]=v;hist[v|0]++}
+ const T=8,t=new Float64Array(T*T),n=new Uint32Array(T*T);
+ for(let y=1;y<H-1;y++){
+  const ty=Math.min(T-1,(y*T/H)|0)*T;
+  for(let x=1;x<W-1;x++){const i=y*W+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W],k=ty+Math.min(T-1,(x*T/W)|0);t[k]+=l*l;n[k]++}
+ }
+ const tiles=[];for(let k=0;k<T*T;k++)tiles.push(Math.sqrt(t[k]/Math.max(1,n[k])));
+ const s=[...tiles].sort((a,b)=>b-a),sharp=(s[0]+s[1]+s[2])/3;
+ let bl=0,dk=0,sum=0;for(let v=0;v<256;v++){if(v>=250)bl+=hist[v];if(v<=6)dk+=hist[v];sum+=v*hist[v]}
+ const N=g.length;
+ return {sharp,tiles:tiles.map(v=>Math.round(v*10)/10),blown:bl/N,dark:dk/N,mean:sum/N,g};
+}
+function dhash(c){
+ const k=mk(9,8),hx=k.getContext('2d',{willReadFrequently:true});
+ hx.drawImage(c,0,0,9,8);const d=hx.getImageData(0,0,9,8).data;let a=0,b=0,bit=0;
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++){const i=(y*9+x)*4,j=i+4;if(d[i]+d[i+1]+d[i+2]>d[j]+d[j+1]+d[j+2]){if(bit<32)a|=1<<bit;else b|=1<<(bit-32)}bit++}
+ return [a>>>0,b>>>0];
+}
+function pop(n){n=n-((n>>>1)&0x55555555);n=(n&0x33333333)+((n>>>2)&0x33333333);return(((n+(n>>>4))&0x0F0F0F0F)*0x01010101)>>>24}
+function shrink(c,max){const k=Math.min(1,max/Math.max(c.width,c.height)),o=mk(Math.round(c.width*k),Math.round(c.height*k)),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return o}
+function toJpeg(c){return c.convertToBlob?c.convertToBlob({type:'image/jpeg',quality:.82}):new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+function lapRMS(g,W,x0,y0,x1,y1){let s=0,n=0;for(let y=Math.max(1,y0);y<y1;y++)for(let x=Math.max(1,x0);x<x1;x++){const i=y*W+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];s+=l*l;n++}return n?Math.sqrt(s/n):0}
+function getFD(){if(FD===undefined){try{FD=typeof FaceDetector!=='undefined'?new FaceDetector({maxDetectedFaces:10,fastMode:false}):null}catch(e){FD=null}}return FD}
+async function faces(c,g){
+ const fd=getFD(),out=[];if(!fd)return {fd:false,list:out};
+ try{
+  const fs=await fd.detect(c),W=c.width,H=c.height;
+  for(const f of fs){const b=f.boundingBox;if(b.width<22)continue;const ix=b.width*.18,iy=b.height*.18;
+   const sh=lapRMS(g,W,Math.round(b.x+ix),Math.round(b.y+iy),Math.min(W-1,Math.round(b.x+b.width-ix)),Math.min(H-1,Math.round(b.y+b.height-iy)));
+   out.push({x:b.x/W,y:b.y/H,w:b.width/W,h:b.height/H,sh})}
+ }catch(e){if(e&&e.name==='NotSupportedError')FD=null}
+ out.sort((a,b)=>b.w*b.h-a.w*a.h);
+ return {fd:!!FD,list:out};
+}
+async function work(m){
+ if(m.op==='an'){
+  const {c,time}=await decode(m.file,m.isRaw,1024,m.hint);
+  const r=metrics(c),g=r.g;delete r.g;
+  r.hash=dhash(c);r.w=c.width;r.h=c.height;r.time=time;
+  const f=await faces(c,g);r.faces=f.list;r.fd=f.fd;
+  r.thumb=await toJpeg(shrink(c,480));
+  return r;
+ }
+ if(m.op==='ai'){
+  const bmp=async o=>o.transferToImageBitmap?o.transferToImageBitmap():createImageBitmap(o);
+  if(m.faces&&m.faces.length){
+   const {c}=await decode(m.file,m.isRaw,3000,m.hint),W=c.width,H=c.height,crops=[];
+   for(const f of m.faces){const cx=(f.x+f.w/2)*W,cy=(f.y+f.h/2)*H,sz=Math.min(Math.max(f.w*W,f.h*H)*1.8,W,H);
+    const x0=Math.max(0,Math.min(W-sz,cx-sz/2)),y0=Math.max(0,Math.min(H-sz,cy-sz/2)),o=mk(256,256);
+    o.getContext('2d').drawImage(c,x0,y0,sz,sz,0,0,256,256);crops.push(await bmp(o))}
+   return {crops};
+  }
+  const {c}=await decode(m.file,m.isRaw,1024,m.hint);return {img:await bmp(c)};
+ }
+ const {c}=await decode(m.file,m.isRaw,m.max,m.hint);
+ return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c);
+}
+let FD;
+const ham=(p,q)=>pop(p[0]^q[0])+pop(p[1]^q[1]);
+
+/* ---------- worker pool: analysis runs off the main thread ---------- */
+const POOL=[],Q=[],LQ=[],jobs=new Map();let jid=0,lrun=0;
+try{
+ const fns=[parseJpeg,bestJpeg,tiffOrientAt,tiffOrient,jpegHasOrient,preview,mk,drawRot,decode,metrics,dhash,pop,shrink,toJpeg,lapRMS,getFD,faces,work];
+ const src='let FD;\n'+fns.map(f=>f.toString()).join('\n')+'\nself.onmessage=async e=>{const m=e.data;try{const r=await work(m);self.postMessage({id:m.id,r},r instanceof ImageBitmap?[r]:r&&r.crops?r.crops:r&&r.img?[r.img]:[])}catch(err){self.postMessage({id:m.id,err:String(err&&err.message||err)})}};';
+ const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+ const n=Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)-2));
+ for(let i=0;i<n;i++){
+  const w=new Worker(url);w.cur=null;
+  w.onmessage=e=>{const d=e.data,j=jobs.get(d.id);jobs.delete(d.id);w.cur=null;if(j){if(d.err)j.rej(new Error(d.err));else j.res(d.r)}pump()};
+  w.onerror=e=>{e.preventDefault&&e.preventDefault();kill(w)};
+  POOL.push(w);
+ }
+}catch(e){}
+function kill(w){const i=POOL.indexOf(w);if(i>=0)POOL.splice(i,1);try{w.terminate()}catch(e){}const m=w.cur;w.cur=null;if(m)local(m);if(!POOL.length)while(Q.length)local(Q.shift());else pump()}
+function local(m){LQ.push(m);lnext()}
+function lnext(){while(lrun<3&&LQ.length){const m=LQ.shift(),j=jobs.get(m.id);jobs.delete(m.id);lrun++;prep(m).then(work).then(j.res,j.rej).finally(()=>{lrun--;lnext()})}}
+async function prep(m){const f=m.file;if(f&&f.path&&!(f instanceof Blob)&&m.isRaw&&DK.preview){const r=await DK.preview(f.path);return {...m,file:new Blob([r.jpeg],{type:'image/jpeg'}),isRaw:false,hint:{rot:r.rot,time:r.time,w:r.w}}}if(f&&f.path&&!(f instanceof Blob)){const b=await DK.fs.readFile(f.path);return {...m,file:new File([b],f.name,{lastModified:f.lastModified})}}return m}
+function pump(){for(const w of POOL){if(w.cur||!Q.length)continue;const m=Q.shift();w.cur=m;prep(m).then(mm=>w.postMessage(mm),err=>{const j=jobs.get(m.id);jobs.delete(m.id);w.cur=null;if(j)j.rej(err);pump()})}}
+function job(msg,prio){return new Promise((res,rej)=>{const m={...msg,id:++jid};jobs.set(m.id,{res,rej});if(!POOL.length){local(m);return}if(prio)Q.unshift(m);else Q.push(m);pump()})}
+
+const CDB=(()=>{let pr;return()=>pr||(pr=new Promise((res,rej)=>{const r=indexedDB.open('mzg-cache',1);r.onupgradeneeded=()=>{r.result.createObjectStore('an');r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))})();
+async function cget(st,k){try{const db=await CDB();return await new Promise(res=>{const q=db.transaction(st).objectStore(st).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
+async function cput(st,k,v){try{const db=await CDB();db.transaction(st,'readwrite').objectStore(st).put(v,k)}catch(e){}}
+const ckey=p=>p.rel+'|'+p.size+'|'+(p.file.lastModified||0);
+function cacheSave(p){cput('an',ckey(p),{sharp:p.sharp,tiles:p.tiles,blown:p.blown,dark:p.dark,mean:p.mean,hash:p.hash,w:p.w,h:p.h,faces:p.faces,time:p.time,thumb:p.thumbBlob,ai:!!p.aiDone,blink:p.blink,smile:p.smile,emo:p.emo})}
+async function analyze(p){
+ const c=await cget('an',ckey(p));
+ if(c&&c.thumb){
+  Object.assign(p,{sharp:c.sharp,tiles:c.tiles,blown:c.blown,dark:c.dark,mean:c.mean,hash:c.hash,w:c.w,h:c.h,faces:c.faces||[],time:c.time});
+  p.fsharp=p.faces.length?Math.max(...p.faces.slice(0,3).map(f=>f.sh)):0;
+  if(c.ai){p.ai=p.aiDone=true;p.blink=c.blink;p.smile=c.smile;p.emo=c.emo}
+  p.thumbBlob=c.thumb;p.thumb=URL.createObjectURL(c.thumb);p.done=true;return;
+ }
+ const r=await job({op:'an',file:p.file,isRaw:p.isRaw});
+ p.time=r.time||p.file.lastModified||0;
+ Object.assign(p,{sharp:r.sharp,tiles:r.tiles,blown:r.blown,dark:r.dark,mean:r.mean,hash:r.hash,w:r.w,h:r.h,faces:r.faces||[]});
+ if(r.fd)S.fd=true;
+ p.fsharp=p.faces.length?Math.max(...p.faces.slice(0,3).map(f=>f.sh)):0;
+ p.thumbBlob=r.thumb;p.thumb=URL.createObjectURL(r.thumb);p.done=true;cacheSave(p);
+}
+
+/* ---------- intake ---------- */
+function addFiles(items,keepRel){
+ items=items.filter(o=>!o.file.name.startsWith('._')&&(RAW.test(o.file.name)||IMG.test(o.file.name)));
+ if(!items.length){toast('В выбранном нет фотографий RAW или JPEG');return}
+ const firsts=new Set(items.map(o=>o.rel.includes('/')?o.rel.split('/')[0]:''));
+ if(!keepRel&&firsts.size===1&&!firsts.has(''))items.forEach(o=>o.rel=o.rel.slice(o.rel.indexOf('/')+1));
+ const have=new Set(S.photos.map(p=>p.rel+':'+p.size)),groups=new Map();
+ for(const o of items){const base=o.rel.replace(/\.[^./]+$/,'').toLowerCase(),e=groups.get(base)||{};if(RAW.test(o.file.name))e.raw=o;else e.img=o;groups.set(base,e)}
+ let added=0;
+ for(const e of groups.values()){
+  const o=e.raw||e.img;if(have.has(o.rel+':'+o.file.size))continue;
+  const p={id:nextId++,name:o.file.name,rel:o.rel,size:o.file.size,file:o.file,isRaw:!!e.raw,pairRel:e.raw&&e.img?e.img.rel:null,st:{f:null,s:0,m:false}};
+  const sv=loadMark(p);if(sv)p.st={f:sv.f||null,s:sv.s||0,l:sv.l||null,m:true,c:!!sv.c};
+  const ai=SH&&shDir===S.dir&&SH.ai[p.rel]!=null?{why:SH.ai[p.rel]}:store.get('mzg:ai:'+skey(p));if(ai){p.cl=true;p.why=ai.why||''}
+  S.photos.push(p);added++;
+ }
+ if(!added){toast('Эти фото уже добавлены');return}
+ $('#empty').hidden=true;$('#wrap').hidden=false;$('#keys').hidden=false;$('#bExport').disabled=false;
+ toast('Добавлено фото: '+added+'. Идёт анализ…');
+ runQueue();
+}
+async function runQueue(){
+ const pend=S.photos.filter(p=>!p.done&&!p.busy);if(!pend.length)return;
+ S.running=true;let last=performance.now();progress();
+ await Promise.all(pend.map(p=>{p.busy=true;return analyze(p).catch(e=>{p.err=String(e&&e.message||e);p.done=true}).finally(()=>{p.busy=false;progress();aiPump();const now=performance.now();if(now-last>Math.max(2500,S.photos.length*1.5)){last=now;regroup(false)}})}));
+ if(S.photos.some(p=>!p.done))return;
+ S.running=false;regroup(true);progress();
+ if(!S.restored){S.restored=true;const cr=store.get('mzg:cur'),t=S.vis.find(q=>q.rel===cr);if(t){S.cur=t.vi;markCur(true)}}
+ const n=S.photos.filter(p=>p.err).length;
+ toast('Готово: сцен '+S.scenes.length+', отобрано '+S.photos.filter(p=>p.st.f==='pick').length+(n?', не прочитано '+n:''),4500);
+ setTimeout(autoAI,1500);
+}
+function progress(){
+ const t=S.photos.length,d=S.photos.filter(p=>p.done).length;
+ $('#prog').hidden=d>=t;$('#progBar').style.width=(t?100*d/t:0)+'%';$('#progTxt').textContent='Анализ '+d+' из '+t;
+}
+
+/* ---------- scenes and auto-cull ---------- */
+const GAP=[2,3,5,8,12,20,30,45,70,120],HT=[8,10,12,14,16,18,20,23,26,30];
+function regroup(cull){
+ const ok=S.photos.filter(p=>p.done&&!p.err).sort((a,b)=>a.time-b.time||a.rel.localeCompare(b.rel,undefined,{numeric:true}));
+ const gap=GAP[S.sens-1]*1000,ht=HT[S.sens-1];
+ const sv=ok.map(p=>p.sharp).sort((a,b)=>a-b);S.med=sv[sv.length>>1]||1;
+ const fv=ok.filter(p=>p.fsharp).map(p=>p.fsharp).sort((a,b)=>a-b);S.medF=fv[fv.length>>1]||1;
+ S.scenes=[];let cur=null,prev=null;
+ for(const p of ok){
+  if(!cur||p.time-prev.time>gap||(ham(p.hash,prev.hash)>ht&&ham(p.hash,cur.items[0].hash)>ht)){cur={n:S.scenes.length+1,items:[]};S.scenes.push(cur)}
+  cur.items.push(p);prev=p;
+ }
+ for(const s of S.scenes){
+  for(const p of s.items){const gq=Math.min(p.sharp/S.med,2.5);p.q=p.fsharp?.7*Math.min(p.fsharp/S.medF,2.5)+.3*gq:gq;let sc=p.q;if(p.blink)sc*=.4;if(p.smile)sc*=1+.12*p.smile;if(p.blown>.08)sc*=.82;if(p.dark>.3&&p.mean<45)sc*=.82;p.score=sc;p.scene=s}
+  s.best=s.items.reduce((a,b)=>b.score>a.score?b:a);
+  for(const p of s.items){p.isBest=p===s.best;p.soft=p.fsharp?p.fsharp<.45*S.medF:p.sharp<.45*S.med;p.blurry=!p.isBest&&(p.soft||p.q<.38*s.best.q);p.bad=!p.isBest&&(p.blurry||p.blink)}
+ }
+ if(cull)autoCull();
+ render();
+}
+function autoCull(){
+ for(const s of S.scenes){
+  const r=[...s.items].sort((a,b)=>b.score-a.score);let k=0;
+  for(const p of r){const top=!p.bad&&k<S.per;if(!p.bad)k++;if(p.st.m)continue;p.st.f=p.bad?'reject':top?'pick':null}
+ }
+ if(!S.running)lrQueue();
+}
+
+/* ---------- grid ---------- */
+const FILT=[['all','Все'],['pick','Отобранные'],['reject','Брак'],['none','Без отметки'],['best','Лучшие в сценах'],['s3','★3 и выше'],['faces','С лицами'],['smile','Улыбки'],['eyes','Закрытые глаза'],['blur','Нерезкие']];
+function pass(p,f){return f==='all'||(f==='pick'&&p.st.f==='pick')||(f==='reject'&&p.st.f==='reject')||(f==='none'&&!p.st.f)||(f==='best'&&p.isBest)||(f==='blur'&&(p.blurry||p.soft))||(f==='s3'&&p.st.s>=3)||(f==='faces'&&p.faces&&p.faces.length>0)||(f==='smile'&&p.smile>.45)||(f==='eyes'&&p.blink)}
+function tabs(){
+ const ok=S.photos.filter(p=>p.done&&!p.err);
+ $('#tabs').innerHTML=FILT.map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?'on':''}">${l}<em>${ok.filter(p=>pass(p,k)).length}</em></button>`).join('');
+}
+const pct=p=>Math.min(100,Math.round(50*(p.q||p.sharp/S.med)));
+const stars=n=>n?'★'.repeat(n):'';
+function tags(p){
+ let t='';if(p.blurry)t+='<i class="w">нерезкий</i>';else if(p.soft)t+=p.fsharp?'<i class="w">лицо нерезкое</i>':'<i class="w">мягкий фокус</i>';
+ if(p.blink)t+='<i class="w">закрыты глаза</i>';if(p.emo&&p.emo!=='спокойное')t+=`<i>${p.emo}</i>`;
+ if(p.faces&&p.faces.length)t+=`<i>лиц: ${p.faces.length}</i>`;
+ if(p.blown>.08)t+='<i>пересвет</i>';if(p.dark>.3&&p.mean<45)t+='<i>темно</i>';
+ if(p.why)t+=`<i class="ai" title="${esc(p.why)}">ИИ: ${esc(p.why)}</i>`;return t;
+}
+function card(p){
+ const v=pct(p);
+ return `<figure class="card ${p.st.f||''}${p.vi===S.cur?' cur':''}" data-id="${p.id}"><div class="ph" style="aspect-ratio:${p.w}/${p.h}"><img src="${p.thumb}" alt="" loading="lazy" decoding="async">${p.isBest?'<i class="crown">Лучший</i>':''}<i class="flag"></i>${p.st.l?`<i class="lab" style="background:${LAB[p.st.l]}"></i>`:''}</div><figcaption><span class="nm">${esc(p.name)}</span><span class="meta"><b class="bar ${v<25?'lo':v<40?'mid':''}"><u style="width:${v}%"></u></b>${v}</span><span class="tags">${tags(p)}</span><span class="stars">${stars(p.st.s)}</span></figcaption></figure>`;
+}
+const hm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+function sceneHtml(s,it){return `<section class="scene"><header><h3>Сцена ${s.n}</h3><span>${s.items.length} фото · ${hm(s.items[0].time)}</span>${s.items.length>1?`<button class="ghost" data-cmp="${s.n}">Сравнить</button>`:''}</header><div class="row">`+it.map(card).join('')+'</div></section>'}
+function render(){
+ if(!S.view)S.view=store.get('mzg:view')==='grid'?'grid':'scenes';
+ const sv=S.view==='scenes',vis=[],groups=[],curP=S.vis[S.cur];
+ for(const s of S.scenes){const it=s.items.filter(p=>pass(p,S.filter));if(!it.length)continue;for(const p of it){p.vi=vis.length;vis.push(p)}groups.push([s,it])}
+ S.vis=vis;S.groups=groups;
+ if(curP&&vis.includes(curP))S.cur=curP.vi;else S.cur=Math.min(S.cur,Math.max(0,vis.length-1));
+ const cs=vis[S.cur]?vis[S.cur].scene:null;S.shown=sv?cs:null;
+ let h='';for(const [s,it] of groups)if(!sv||s===cs)h+=sceneHtml(s,it);
+ const errs=S.photos.filter(p=>p.err);
+ if(errs.length)h+=`<div class="errs">Не удалось прочитать (${errs.length}): ${errs.slice(0,30).map(p=>esc(p.name)).join(', ')}${errs.length>30?'…':''}. Обычно это файлы без встроенного превью или HEIC.</div>`;
+ S.renderN=(S.renderN||0)+1;
+ $('#grid').innerHTML=h||(S.running?'<div class="nores">Идёт анализ…</div>':'<div class="nores">В этом фильтре нет кадров.</div>');
+ $('#wrap').classList.toggle('sv',sv);$('#scl').hidden=!sv;if(sv)sceneList();
+ document.querySelectorAll('#viewSeg [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+ markCur(false);tabs();
+}
+/* ---------- scenes workspace: scene list on the left, the scene large in the middle ---------- */
+function siRow(s,it){
+ const pk=s.items.filter(p=>p.st.f==='pick').length,rj=s.items.filter(p=>p.st.f==='reject').length,un=s.items.length-pk-rj;
+ const th=[s.best,...it.filter(p=>p!==s.best)].filter(Boolean).slice(0,3);
+ return `<div class="si${s===S.shown?' on':''}" data-s="${s.n}"><div class="th">${th.map(p=>`<img src="${p.thumb}" alt="" loading="lazy">`).join('')}</div><b>Сцена ${s.n}<span> · ${hm(s.items[0].time)} · ${s.items.length} фото</span></b><span class="cnt"><i class="pk">✓ ${pk}</i><i class="rj">✕ ${rj}</i>${un?`<i>без отметки ${un}</i>`:'<i class="pk">готово</i>'}</span></div>`;
+}
+function sceneList(){
+ const el=$('#scl'),g=S.groups||[];
+ el.innerHTML=`<h4>Сцены <span class="sub">${g.length}</span></h4>`+g.map(([s,it])=>siRow(s,it)).join('');
+ const on=el.querySelector('.si.on');on&&on.scrollIntoView({block:'nearest'});
+}
+function siUpdate(s){
+ if(S.view!=='scenes'||!s)return;const g=(S.groups||[]).find(x=>x[0]===s),el=document.querySelector(`.si[data-s="${s.n}"]`);
+ if(g&&el){const t=document.createElement('template');t.innerHTML=siRow(g[0],g[1]);el.replaceWith(t.content.firstChild)}
+}
+$('#scl').addEventListener('click',e=>{const r=e.target.closest('.si');if(!r)return;const s=S.scenes[+r.dataset.s-1],f=S.vis.find(q=>q.scene===s);if(f){S.cur=f.vi;markCur(true)}});
+$('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===S.view)return;S.view=b.dataset.v;store.set('mzg:view',S.view);b.blur();render();scrollTo(0,0)});
+function updateCard(p){
+ const el=document.querySelector(`.card[data-id="${p.id}"]`);
+ if(el){const t=document.createElement('template');t.innerHTML=card(p);el.replaceWith(t.content.firstChild)}
+ siUpdate(p.scene);tabs();
+}
+function markCur(scroll){
+ if(S.view==='scenes'){const q=S.vis[S.cur];if(q&&q.scene!==S.shown){render();scrollTo(0,0);return}}
+ document.querySelectorAll('.card.cur').forEach(e=>e.classList.remove('cur'));
+ const p=S.vis[S.cur];if(!p)return;
+ const el=document.querySelector(`.card[data-id="${p.id}"]`);
+ if(el){el.classList.add('cur');if(scroll)el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+ if(S.restored)store.set('mzg:cur',p.rel);
+ schedSide();
+}
+
+/* ---------- marking ---------- */
+const LAB={red:'#e5484d',yellow:'#f2b51d',green:'#21b35b',blue:'#3d7bff'},LABN={red:'Red',yellow:'Yellow',green:'Green',blue:'Blue'},UNDO=[];
+function snap(p){UNDO.push({p,st:{...p.st}});if(UNDO.length>300)UNDO.shift()}
+function setFlag(p,f){if(!p)return;snap(p);p.st.f=p.st.f===f?null:f;p.st.m=true;p.st.c=false;save(p);after(p,true)}
+function setStars(p,n){if(!p)return;snap(p);p.st.s=n;p.st.m=true;p.st.c=false;save(p);after(p,false)}
+function setLabel(p,l){if(!p)return;snap(p);p.st.l=p.st.l===l?null:l;p.st.m=true;p.st.c=false;save(p);after(p,false)}
+function clearMark(p){if(!p)return;snap(p);p.st={f:null,s:0,l:null,m:true};save(p);after(p,false)}
+function undo(){const u=UNDO.pop();if(!u)return toast('Нечего отменять');u.p.st=u.st;save(u.p);after(u.p,false);toast('Отменено')}
+function save(p){const v={f:p.st.f,s:p.st.s,l:p.st.l||null,c:!!p.st.c};store.set(skey(p),v);if(shootOn()){SH.m[p.rel]={...v,z:p.size};shootDirty()}lrQueue()}
+
+/* ---------- selection saved on disk, next to the photos (desktop app) ----------
+   Browser storage inside the installed app can come back empty, so every mark is
+   also written to a hidden file in the shoot folder: .mirzakhanyangallery.json */
+const SHF='.mirzakhanyangallery.json';
+let SH=null,shDir=null,shT=0;
+const asText=r=>typeof r==='string'?r:new TextDecoder().decode(r);
+const shootOn=()=>!!(SH&&S.dir&&shDir===S.dir&&DK&&DK.fs);
+async function shootLoad(dir){
+ SH={v:1,m:{},ai:{},x:{}};shDir=dir;
+ try{if(await DK.fs.exists(dir+SHF)){const o=JSON.parse(asText(await DK.fs.readFile(dir+SHF)));if(o&&typeof o==='object')SH={v:1,m:o.m||{},ai:o.ai||{},x:o.x||{}}}}catch(e){console.warn('shoot file',e)}
+}
+function shootDirty(){if(!SH||!shDir)return;clearTimeout(shT);shT=setTimeout(shootFlush,400)}
+async function shootFlush(){
+ clearTimeout(shT);shT=0;if(!SH||!shDir)return;
+ const dir=shDir,txt=JSON.stringify(SH);
+ try{
+  if(DK.fs.rename){await DK.fs.writeFile(dir+SHF+'.tmp',txt,'utf8');await DK.fs.rename(dir+SHF+'.tmp',dir+SHF)}
+  else await DK.fs.writeFile(dir+SHF,txt,'utf8');
+  S.shErr=false;
+ }catch(e){if(!S.shErr){S.shErr=true;toast('Не получается сохранить отбор в папку съёмки: '+(e&&e.message||e),7000)}}
+}
+addEventListener('pagehide',()=>{if(shT)shootFlush()});
+addEventListener('visibilitychange',()=>{if(document.hidden&&shT)shootFlush()});
+function loadMark(p){
+ const e=SH&&shDir===S.dir&&SH.m[p.rel];
+ if(e&&(!e.z||e.z===p.size))return e;
+ return store.get(skey(p));
+}
+
+/* ---------- Lightroom: write XMP next to RAW files right away ----------
+   Lightroom reads stars and colour labels from XMP, not its Pick flag.
+   Pick = green label, reject = rating -1, stars and colours as set. */
+const LRAT=p=>p.st.f==='reject'?-1:(p.st.s||0);
+const LLAB=p=>p.st.l?LABN[p.st.l]:p.st.f==='pick'?'Green':'';
+const lsig=p=>LRAT(p)+'|'+LLAB(p);
+let lrT=0,lrBusy=false;
+const lrOn=()=>shootOn()&&store.get('mzg:lrsync')!==false;
+function lrQueue(){if(!lrOn())return;clearTimeout(lrT);lrT=setTimeout(lrSync,700)}
+async function lrSync(){
+ if(!lrOn())return;if(lrBusy){lrQueue();return}lrBusy=true;
+ const dir=S.dir;let n=0,fail=0;
+ try{
+  for(const p of S.photos){
+   if(S.dir!==dir)break;
+   if(!p.isRaw||!p.done||p.err)continue;
+   const s=lsig(p),old=SH.x[p.rel];
+   if(old===s||(old===undefined&&s==='0|'))continue;
+   const x=dir+p.rel.replace(/\.[^./]+$/,'.xmp');
+   try{
+    const t=(await DK.fs.exists(x))?setXmp(asText(await DK.fs.readFile(x)),LRAT(p),LLAB(p)):xmp(p);
+    if(t){await DK.fs.writeFile(x,t,'utf8');n++}
+    SH.x[p.rel]=s;
+   }catch(e){fail++}
+  }
+ }finally{lrBusy=false}
+ if(n)shootDirty();
+ if(fail&&!S.lrErr){S.lrErr=true;toast('Не удалось записать XMP для Lightroom: '+fail+' файлов',6000)}
+ lrStatus();
+}
+function lrStatus(){
+ const el=$('#lrSt');if(!el)return;
+ if(!lrOn()){el.textContent='';return}
+ const n=S.photos.filter(p=>p.isRaw&&SH.x[p.rel]&&SH.x[p.rel]!=='0|').length;
+ el.textContent=n?'Lightroom: XMP у '+n+' кадров':'';
+}
+/* change only rating and label inside any XMP (ours, Lightroom's, AI WEDDING EDITOR's) */
+function setXmp(o,r,ln){
+ if(!/<rdf:Description\b/.test(o))return null;
+ const NS='xmlns:xmp="http://ns.adobe.com/xap/1.0/"';
+ let t=o;
+ if(!t.includes(NS))t=t.replace(/<rdf:Description\b/,m=>m+' '+NS);
+ const put=(name,val)=>{
+  const at=new RegExp('\\s'+name+'="[^"]*"'),el=new RegExp('<'+name+'>[^<]*</'+name+'>[ \\t]*\\n?');
+  if(at.test(t)){t=t.replace(at,val==null?'':` ${name}="${val}"`);return}
+  if(el.test(t)){t=t.replace(el,val==null?'':`<${name}>${val}</${name}>\n`);return}
+  if(val==null)return;
+  const m=t.match(/<rdf:Description\b[^>]*xmlns:xmp="http:\/\/ns\.adobe\.com\/xap\/1\.0\/"/);
+  const i=m?t.indexOf(m[0]):t.indexOf('<rdf:Description'),L='<rdf:Description'.length;
+  t=t.slice(0,i+L)+` ${name}="${val}"`+t.slice(i+L);
+ };
+ put('xmp:Rating',String(r));
+ put('xmp:Label',ln?esc(ln):null);
+ return t;
+}
+function after(p,adv){
+ updateCard(p);
+ if(S.mode==='loupe'){if(adv&&S.cur<S.vis.length-1){S.cur++;showLoupe()}else loupeTags()}
+ else if(S.mode==='compare')drawCompareMarks();
+}
+function move(d){if(!S.vis.length)return;S.cur=Math.max(0,Math.min(S.vis.length-1,S.cur+d));if(S.mode==='loupe')showLoupe();else if(S.mode==='compare')drawCompareMarks();else markCur(true)}
+function moveScene(d){
+ const p=S.vis[S.cur];if(!p)return;
+ let i=S.cur;
+ if(d>0){while(i<S.vis.length&&S.vis[i].scene===p.scene)i++;if(i>=S.vis.length)return}
+ else{while(i>0&&S.vis[i-1].scene===p.scene)i--;if(i===0)return;i--;const s=S.vis[i].scene;while(i>0&&S.vis[i-1].scene===s)i--}
+ S.cur=i;markCur(true);
+}
+
+/* ---------- full-size previews ---------- */
+const cache=new Map();
+function full(p,max){
+ const k=p.id+':'+max;
+ if(cache.has(k)){const v=cache.get(k);cache.delete(k);cache.set(k,v);return v}
+ const pr=job({op:'full',file:p.file,isRaw:p.isRaw,max},true).catch(()=>null);cache.set(k,pr);
+ while(cache.size>10){const [fk,fv]=cache.entries().next().value;cache.delete(fk);fv.then(b=>{try{b&&b.close&&b.close()}catch(e){}})}
+ return pr;
+}
+/* ---------- close-ups panel: faces, or the sharpest areas ---------- */
+let sideT;
+function schedSide(){clearTimeout(sideT);sideT=setTimeout(()=>{const p=S.vis[S.cur],el=$('#side');if(p&&p.done&&el.dataset.id!=p.id)side(p,el,full(p,2400))},120)}
+async function side(p,el,src){
+ if(!el||!p||!p.done)return;el.dataset.id=p.id;
+ const nf=p.faces&&p.faces.length;
+ el.innerHTML=`<h4>${nf?'Лица крупно':'Детали крупно'}</h4><p class="sub">${nf?`Лиц в кадре: ${p.faces.length}. Сразу видно глаза и резкость.`:S.fd?'Лиц не найдено, показаны самые резкие участки.':'Показаны самые резкие участки кадра. Поиск лиц работает в программе для Mac.'}</p><div class="faces"></div>`;
+ const c=await src;if(!c||el.dataset.id!=p.id)return;
+ let boxes;
+ if(nf)boxes=p.faces.slice(0,6).map((f,i)=>({x:f.x,y:f.y,w:f.w,h:f.h,label:'Лицо '+(i+1),v:Math.min(100,Math.round(50*f.sh/S.medF)),pad:.45,info:f.emo?(f.closed?'глаза закрыты':'глаза открыты')+' · '+f.emo:'',warn:f.closed}));
+ else boxes=p.tiles.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([v,i],k)=>({x:(i%8)/8,y:((i/8)|0)/8,w:1/8,h:1/8,label:'Участок '+(k+1),v:Math.min(100,Math.round(50*v/S.med)),pad:.5}));
+ const box=el.querySelector('.faces'),W=c.width,H=c.height;
+ for(const b of boxes){
+  const cx=(b.x+b.w/2)*W,cy=(b.y+b.h/2)*H;let sz=Math.min(Math.max(b.w*W,b.h*H)*(1+2*b.pad),W,H);
+  const x0=Math.max(0,Math.min(W-sz,cx-sz/2)),y0=Math.max(0,Math.min(H-sz,cy-sz/2));
+  const os=Math.max(1,Math.min(560,Math.round(sz))),o=mk(os,os),ox=o.getContext('2d');ox.imageSmoothingQuality='high';
+  try{ox.drawImage(c,x0,y0,sz,sz,0,0,os,os)}catch(e){return}
+  const fig=document.createElement('figure');fig.dataset.cx=cx/W;fig.dataset.cy=cy/H;
+  const cap=document.createElement('figcaption');cap.innerHTML=`<b>${b.label}</b><b class="bar ${b.v<25?'lo':b.v<40?'mid':''}"><u style="width:${b.v}%"></u></b>${b.v}`+(b.info?`<span class="fi${b.warn?' w':''}">${b.info}</span>`:'');
+  fig.append(o,cap);box.append(fig);
+ }
+}
+const LMAX=8000,lmax=()=>Math.min(LMAX,Math.ceil(Math.max(innerWidth,innerHeight)*(devicePixelRatio||1)*1.15));
+let lpSrc=null;
+function fit(){
+ const box=$('#lpBox'),st=$('#lpStage'),cv=$('#lpCv');if(!cv.width)return;
+ if(S.zoom){st.style.width=cv.width/devicePixelRatio+'px';st.style.height=cv.height/devicePixelRatio+'px'}
+ else{const k=Math.min((box.clientWidth-24)/cv.width,(box.clientHeight-24)/cv.height,1/devicePixelRatio*4);st.style.width=cv.width*k+'px';st.style.height=cv.height*k+'px'}
+}
+function paint(c){const cv=$('#lpCv');cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);fit()}
+function loupeTags(){
+ const p=S.vis[S.cur];if(!p)return;
+ let t='';if(p.st.f==='pick')t+='<i style="background:var(--pick)">Отбор</i>';if(p.st.f==='reject')t+='<i style="background:var(--rej)">Брак</i>';if(p.isBest)t+='<i style="background:var(--gold);color:#111">Лучший в сцене</i>';if(p.st.s)t+=`<i style="background:#000a;color:var(--gold)">${stars(p.st.s)}</i>`;if(p.st.l)t+=`<i style="background:${LAB[p.st.l]}">цвет</i>`;
+ $('#lpTag').innerHTML=t;
+ $('#lpInfo').textContent=`Сцена ${p.scene.n} · резкость ${pct(p)} · ${hm(p.time)}`+(p.blurry?' · нерезкий':p.soft?' · мягкий фокус':'')+(p.blown>.08?' · пересвет':'')+(p.blink?' · закрыты глаза':'')+(p.emo?' · '+p.emo:'')+(p.why?' · ИИ: '+p.why:'');
+ $('#lpStrip').querySelectorAll('img').forEach(im=>{const q=S.vis[+im.dataset.i];if(q)im.className=(q===p?'on ':'')+(q.st.f||'')});
+}
+let stripKey='';
+function buildStrip(){
+ const key=S.vis.length+':'+S.renderN;if(key===stripKey)return;stripKey=key;
+ let h='',sc=null;
+ for(const q of S.vis){if(q.scene!==sc){sc=q.scene;h+=`<span class="sl">Сцена ${sc.n}</span>`}h+=`<img src="${q.thumb}" data-i="${q.vi}" loading="lazy" alt="">`}
+ $('#lpStrip').innerHTML=h;
+}
+$('#lpStrip').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('#lpStrip').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+function showLoupe(){
+ const p=S.vis[S.cur];if(!p)return;
+ S.mode='loupe';$('#lp').hidden=false;$('#lpName').textContent=p.name;
+ buildStrip();loupeTags();
+ const on=$('#lpStrip').querySelector(`img[data-i="${p.vi}"]`);on&&on.scrollIntoView({inline:'center',block:'nearest'});
+ drawMap(p);
+ side(p,$('#lpSide'),full(p,lmax()));
+ const im=new Image();im.onload=()=>{if(S.vis[S.cur]===p&&lpSrc!==p){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);paint(c)}};im.src=p.thumb;
+ lpSrc=null;
+ full(p,lmax()).then(c=>{if(c&&S.vis[S.cur]===p&&!(S.zoom&&lpSrc===p)){lpSrc=p;paint(c)}if(S.zoom&&S.vis[S.cur]===p)hiRes(p)});
+ for(const d of [1,2,-1]){const q=S.vis[S.cur+d];if(q)full(q,lmax())}
+}
+function drawMap(p){
+ const m=$('#lpMap');m.hidden=!S.map;$('#bMap').classList.toggle('on',S.map);if(!S.map)return;
+ const mx=Math.max(...p.tiles)||1;
+ m.innerHTML=p.tiles.map(v=>{const a=Math.pow(v/mx,1.6);return `<i style="background:rgba(61,123,255,${(a*.62).toFixed(2)})"></i>`}).join('');
+}
+function closeOver(){$('#lp').hidden=true;$('#cp').hidden=true;S.mode='grid';S.zoom=false;$('#lpBox').classList.remove('zoom');$('#bZoom').classList.remove('on');markCur(true)}
+$('#lpStage').addEventListener('click',e=>{
+ const st=$('#lpStage').getBoundingClientRect(),rx=(e.clientX-st.left)/st.width,ry=(e.clientY-st.top)/st.height;
+ zoom(rx,ry);
+});
+function zoom(rx=.5,ry=.5){
+ S.zoom=!S.zoom;const box=$('#lpBox');box.classList.toggle('zoom',S.zoom);$('#bZoom').classList.toggle('on',S.zoom);fit();
+ if(S.zoom){const st=$('#lpStage');box.scrollLeft=rx*st.offsetWidth-box.clientWidth/2;box.scrollTop=ry*st.offsetHeight-box.clientHeight/2;const p=S.vis[S.cur];if(p)hiRes(p)}
+}
+/* full resolution for 100% view, keeping the same spot in the middle of the screen */
+function hiRes(p){
+ if(lmax()>=LMAX)return;
+ full(p,LMAX).then(c=>{
+  if(!c||!S.zoom||S.vis[S.cur]!==p||S.mode!=='loupe')return;
+  const box=$('#lpBox'),st=$('#lpStage'),cv=$('#lpCv');if(c.width<=cv.width)return;
+  const fx=(box.scrollLeft+box.clientWidth/2)/Math.max(1,st.offsetWidth),fy=(box.scrollTop+box.clientHeight/2)/Math.max(1,st.offsetHeight);
+  paint(c);box.scrollLeft=fx*st.offsetWidth-box.clientWidth/2;box.scrollTop=fy*st.offsetHeight-box.clientHeight/2;
+ });
+}
+$('#lpSide').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const rx=+f.dataset.cx,ry=+f.dataset.cy;if(!S.zoom)zoom(rx,ry);else{const box=$('#lpBox'),st=$('#lpStage');box.scrollLeft=rx*st.offsetWidth-box.clientWidth/2;box.scrollTop=ry*st.offsetHeight-box.clientHeight/2}});
+$('#side').addEventListener('click',e=>{if(e.target.closest('figure'))showLoupe()});
+$('#lpStrip').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null){S.cur=+i;showLoupe()}});
+addEventListener('resize',()=>{if(S.mode==='loupe')fit()});
+
+/* ---------- compare ---------- */
+function showCompare(scene){
+ const p=S.vis[S.cur];scene=scene||p&&p.scene;if(!scene)return;
+ let items=S.vis.filter(q=>q.scene===scene);
+ if(!items.length){S.filter='all';render();items=S.vis.filter(q=>q.scene===scene)}
+ if(!items.includes(S.vis[S.cur]))S.cur=items[0].vi;
+ S.mode='compare';$('#lp').hidden=true;$('#cp').hidden=false;
+ const n=items.length;$('#cpGrid').style.setProperty('--cols',n<=2?n:n<=4?2:n<=9?3:4);
+ $('#cpTitle').textContent=`Сцена ${scene.n} · ${scene.items.length} фото`;
+ $('#cpGrid').innerHTML=items.map(q=>`<div class="cell" data-i="${q.vi}"><canvas></canvas><div><b>${esc(q.name)}</b><span>резкость ${pct(q)}</span><span class="mk"></span></div></div>`).join('');
+ $('#cpGrid').querySelectorAll('.cell').forEach(cell=>{
+  const q=S.vis[+cell.dataset.i],cv=cell.querySelector('canvas');
+  const im=new Image();im.onload=()=>{if(!cv.width){cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0)}};im.src=q.thumb;
+  full(q,1800).then(c=>{if(c){cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0)}});
+ });
+ drawCompareMarks();
+}
+function drawCompareMarks(){
+ $('#cpGrid').querySelectorAll('.cell').forEach(cell=>{
+  const q=S.vis[+cell.dataset.i];cell.className='cell '+(q.st.f||'')+(q.vi===S.cur?' on':'');
+  cell.querySelector('.mk').textContent=(q.isBest?'лучший · ':'')+(q.st.f==='pick'?'отбор':q.st.f==='reject'?'брак':'')+(q.st.s?' '+stars(q.st.s):'');
+ });
+}
+$('#cpGrid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c){S.cur=+c.dataset.i;drawCompareMarks()}});
+$('#cpGrid').addEventListener('dblclick',e=>{const c=e.target.closest('.cell');if(c){S.cur=+c.dataset.i;showLoupe()}});
+
+/* ---------- keyboard ---------- */
+function key(code,e){
+ const p=S.vis[S.cur];
+ if(code==='Escape'){if(!$('#del').hidden){$('#del').hidden=true;return}if(!$('#ex').hidden){$('#ex').hidden=true;return}if(S.mode==='loupe'&&S.zoom){zoom();return}closeOver();return}
+ if(!$('#ex').hidden||!$('#del').hidden||!$('#keyM').hidden)return;
+ if(code==='Delete'||code==='Backspace')return askDelete([p]);
+ if(code==='ArrowRight'||code==='KeyL')return move(1);
+ if(code==='ArrowLeft'||code==='KeyJ')return move(-1);
+ if(code==='ArrowDown'){if(S.mode==='compare')return move(1);if(S.mode==='grid')return moveScene(1);return move(1)}
+ if(code==='ArrowUp'){if(S.mode==='compare')return move(-1);if(S.mode==='grid')return moveScene(-1);return move(-1)}
+ if(code==='Space'||code==='Enter'){if(S.mode==='loupe')return closeOver();return showLoupe()}
+ if(code==='KeyP')return setFlag(p,'pick');
+ if(code==='KeyX')return setFlag(p,'reject');
+ if(code==='KeyU')return clearMark(p);
+ if(/^Digit[0-5]$/.test(code))return setStars(p,+code[5]);
+ if(/^Digit[6-9]$/.test(code))return setLabel(p,['red','yellow','green','blue'][+code[5]-6]);
+ if(code==='KeyC'){if(S.mode==='compare')return closeOver();return showCompare()}
+ if(code==='KeyF'){S.map=!S.map;if(p&&S.mode==='loupe')drawMap(p);return}
+ if(code==='KeyZ'&&S.mode==='loupe')return zoom();
+ if(code==='KeyG')return closeOver();
+}
+addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'&&S.photos.length){e.preventDefault();return undo()}
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT')&&e.code!=='Escape')return;
+ if(!S.photos.length)return;
+ const h=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'];if(h.includes(e.code))e.preventDefault();
+ key(e.code,e);
+});
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>key(b.dataset.k)));
+
+/* ---------- grid events ---------- */
+$('#grid').addEventListener('click',e=>{
+ const cmp=e.target.closest('[data-cmp]');if(cmp){const s=S.scenes[+cmp.dataset.cmp-1];const f=S.vis.find(q=>q.scene===s);if(f)S.cur=f.vi;return showCompare(s)}
+ const c=e.target.closest('.card');if(!c)return;const p=S.vis.find(q=>q.id===+c.dataset.id);if(p){S.cur=p.vi;markCur(false)}
+});
+$('#grid').addEventListener('dblclick',e=>{const c=e.target.closest('.card');if(c)showLoupe()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;S.cur=0;render();scrollTo(0,0)}});
+$('#sens').addEventListener('input',e=>{S.sens=+e.target.value;clearTimeout(S.st);S.st=setTimeout(()=>regroup(!S.running),150)});
+$('#per').addEventListener('change',e=>{S.per=+e.target.value;autoCull();render()});
+$('#size').addEventListener('input',e=>document.documentElement.style.setProperty('--th',e.target.value+'px'));
+$('#bAuto').addEventListener('click',()=>{S.photos.forEach(p=>{if(p.st.m&&!p.st.f&&!p.st.s)p.st.m=false});autoCull();render();toast('Автоотбор обновлён. Ваши ручные отметки сохранены.')});
+
+/* ---------- opening files ---------- */
+const OWN=/^Mirzakhanyangallery - /;
+async function walk(dir,path,out){for await(const [name,h] of dir.entries()){if(name.startsWith('.')||OWN.test(name))continue;if(h.kind==='file'){if(RAW.test(name)||IMG.test(name))out.push({file:await h.getFile(),rel:path+name})}else await walk(h,path+name+'/',out)}}
+async function openRoot(root){
+ if(S.photos.length){S.photos=[];S.scenes=[];S.vis=[];S.cur=0;S.restored=false;cache.clear()}
+ S.root=root;$('#bResume').hidden=true;toast('Читаю папку «'+root.name+'»…');
+ const out=[];try{await walk(root,'',out)}catch(e){toast('Не удалось прочитать папку');return}
+ cput('kv','root',root);addFiles(out,true);
+}
+async function deskList(dir,rel,out){if(DK.readdirStat){const es=await DK.readdirStat(dir+rel);for(const e of es){if(e.name.startsWith('.')||OWN.test(e.name))continue;if(e.isDirectory)await deskList(dir,rel+e.name+'/',out);else if(e.isFile&&(RAW.test(e.name)||IMG.test(e.name)))out.push({file:{path:dir+rel+e.name,name:e.name,size:e.size||0,lastModified:Math.floor(e.mtimeMs||0)},rel:rel+e.name})}return}const es=await DK.fs.readdir(dir+rel);for(const e of es){if(e.name.startsWith('.')||OWN.test(e.name))continue;if(e.isDirectory)await deskList(dir,rel+e.name+'/',out);else if(e.isFile&&(RAW.test(e.name)||IMG.test(e.name))){const st=await DK.fs.stat(dir+rel+e.name);out.push({file:{path:dir+rel+e.name,name:e.name,size:st.size,lastModified:Math.floor(st.mtimeMs)},rel:rel+e.name})}}}
+async function openDeskDir(dir){
+ if(S.photos.length){S.photos=[];S.scenes=[];S.vis=[];S.cur=0;S.restored=false;cache.clear()}
+ if(shT)await shootFlush();
+ S.dir=dir;store.set('mzg:dir',dir);addRecent(dir);$('#bResume').hidden=true;
+ toast('Читаю папку «'+dir.replace(/\/$/,'').split('/').pop()+'»…');
+ await shootLoad(dir);lrStatus();
+ const out=[];try{await deskList(dir,'',out)}catch(e){toast('Не удалось прочитать папку: '+(e&&e.message||e));return}
+ addFiles(out,true);aiInit();
+}
+async function deskPick(){
+ try{
+  if(DK.native){const d=await nat('pickFolder');if(d)openDeskDir(d);return}
+  if(DK.pickFolder){const d=await DK.pickFolder('Выберите папку со съёмкой');if(d)openDeskDir(d);return}
+  const r=await DK.childProcess.exec(`osascript -e 'POSIX path of (choose folder with prompt "Выберите папку со съёмкой")'`);if(r.code!==0||!r.stdout.trim())return;openDeskDir(r.stdout.trim().replace(/\/?$/,'/'))}
+ catch(e){toast(String(e&&e.message||e).startsWith('EPERM')?'Разрешите программе доступ к файлам':'Не удалось открыть папку')}
+}
+async function pickFolder(){
+ if(DK&&DK.fs)return deskPick();
+ if(STANDALONE&&window.showDirectoryPicker){let r;try{r=await showDirectoryPicker({id:'mzg',mode:'read'})}catch(e){return}openRoot(r)}
+ else $('#inFolder').click();
+}
+async function resume(){
+ if(!STANDALONE||!window.showDirectoryPicker)return;
+ const root=await cget('kv','root');if(!root)return;
+ let perm='prompt';try{perm=await root.queryPermission({mode:'read'})}catch(e){}
+ if(perm==='granted')return openRoot(root);
+ const b=$('#bResume');b.hidden=false;b.textContent='Продолжить: '+root.name;
+ b.onclick=async()=>{try{if(await root.requestPermission({mode:'read'})==='granted')return openRoot(root)}catch(e){}toast('Нет доступа к папке, откройте её заново')};
+}
+const pickFiles=()=>$('#inFiles').click();
+$('#bFolder').onclick=pickFolder;$('#bFolder2').onclick=pickFolder;$('#bFiles').onclick=pickFiles;$('#bFiles2').onclick=pickFiles;
+$('#inFolder').addEventListener('change',e=>{addFiles([...e.target.files].map(f=>({file:f,rel:f.webkitRelativePath||f.name})));e.target.value=''});
+$('#inFiles').addEventListener('change',e=>{addFiles([...e.target.files].map(f=>({file:f,rel:f.name})));e.target.value=''});
+async function readEntry(en,path,out){
+ if(en.isFile){const f=await new Promise((r,j)=>en.file(r,j));out.push({file:f,rel:path+f.name})}
+ else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise((r,j)=>rd.readEntries(r,j));for(const c of b)await readEntry(c,path+en.name+'/',out)}while(b.length)}
+}
+addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').classList.remove('over')});
+addEventListener('drop',async e=>{
+ e.preventDefault();$('#drop').classList.remove('over');
+ const out=[],ents=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+ if(ents.length){toast('Читаю папку…');for(const en of ents)await readEntry(en,'',out)}
+ else for(const f of e.dataTransfer.files)out.push({file:f,rel:f.name});
+ addFiles(out);
+});
+
+/* ---------- export ---------- */
+function xmp(p){
+ const r=p.st.f==='reject'?-1:p.st.s,ln=p.st.l?LABN[p.st.l]:p.st.f==='pick'?'Green':'',lab=ln?`\n    xmp:Label="${ln}"`:'';
+ return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Mirzakhanyangallery">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about=""\n    xmlns:xmp="http://ns.adobe.com/xap/1.0/"\n    xmp:Rating="${r}"${lab}/>\n </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end="w"?>\n`;
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){
+ const enc=new TextEncoder(),parts=[],cent=[];let off=0;
+ for(const f of files){
+  const nm=enc.encode(f.name),d=enc.encode(f.text),crc=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,d);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cent.push(c.buffer,nm);off+=30+nm.length+d.length;
+ }
+ let cs=0;for(const x of cent)cs+=x.byteLength;
+ const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cent,e.buffer]);
+}
+const picks=()=>S.photos.filter(p=>p.st.f==='pick').sort((a,b)=>a.rel.localeCompare(b.rel,undefined,{numeric:true}));
+const marked=()=>S.photos.filter(p=>p.isRaw&&p.done&&!p.err&&(p.st.f||p.st.s||p.st.l));
+function openExport(){
+ const pk=picks().length,rj=S.photos.filter(p=>p.st.f==='reject').length,st=S.photos.filter(p=>p.st.s).length;
+ $('#exSum').innerHTML=`<div>${pk} <span>отобрано</span></div><div>${rj} <span>в браке</span></div><div>${st} <span>со звёздами</span></div><div>${S.photos.length} <span>всего</span></div>`;
+ $('#exDesk').hidden=!canWrite();
+ const z=!!DL||STANDALONE;$('#exZip').hidden=!z;$('#exTxt').hidden=!z;
+ $('#exNote').textContent=(S.photos.some(p=>!p.isRaw)?'Для JPEG Lightroom не читает XMP-файлы рядом, поэтому для них используйте копирование в подпапку или список имён. ':'')+(!z&&!canWrite()?'Скачивание файлов доступно в Claude или в установленном приложении.':'');
+ $('#ex').hidden=false;
+}
+$('#bExport').onclick=openExport;$('#exClose').onclick=()=>$('#ex').hidden=true;
+const STANDALONE=!(window.claude&&claude.use);
+const canWrite=()=>!!(DK&&DK.fs)||(STANDALONE&&!!window.showDirectoryPicker);
+async function dl(name,data){
+ if(NATIVE){
+  const b=data instanceof Blob?data:new Blob([data]);
+  const b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.readAsDataURL(b)});
+  const ok=await nat('save',{name,b64}).catch(()=>false);if(ok)toast('Сохранено: '+name);return;
+ }
+ if(DL){try{if(DK&&DK.standalone&&data instanceof Blob)data=new Uint8Array(await data.arrayBuffer());await DL.save({filename:name,data});toast('Файл сохранён: '+name)}catch(e){if(e&&e.code!=='declined')toast('Не удалось сохранить: '+(e&&e.message||e))}return}
+ if(STANDALONE){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Сохранено в «Загрузки»: '+name);return}
+ toast('Скачивание здесь недоступно');
+}
+$('#exZip').onclick=()=>{const m=marked();if(!m.length)return toast('Нет отмеченных RAW-файлов');dl('Mirzakhanyangallery XMP.zip',zip(m.map(p=>({name:p.rel.replace(/\.[^./]+$/,'.xmp'),text:xmp(p)}))))};
+$('#exTxt').onclick=()=>{const l=picks().flatMap(p=>[p.rel,p.pairRel].filter(Boolean));if(!l.length)return toast('Пока ничего не отобрано');dl('Mirzakhanyangallery otbor.txt',l.join('\n')+'\n')};
+$('#exCopy').onclick=async()=>{const l=picks().map(p=>p.name.replace(/\.[^.]+$/,''));if(!l.length)return toast('Пока ничего не отобрано');try{await navigator.clipboard.writeText(l.join(' OR '));toast('Скопировано имён: '+l.length+'. Вставьте в поиск Finder или Lightroom.')}catch(e){toast('Буфер обмена недоступен')}};
+/* a target folder: Claude desktop app (paths) or the browser folder picker (handles) */
+async function target(){
+ if(DK&&DK.fs){
+  let dir=S.dir;
+  if(!dir&&DK.native){dir=await nat('pickFolder');if(!dir)return null}
+  if(!dir&&DK.pickFolder){dir=await DK.pickFolder('Выберите папку с оригиналами этой съёмки');if(!dir)return null}
+  if(!dir){const r=await DK.childProcess.exec(`osascript -e 'POSIX path of (choose folder with prompt "Выберите папку с оригиналами этой съёмки")'`);
+   if(r.code!==0||!r.stdout.trim())return null;dir=r.stdout.trim().replace(/\/?$/,'/')}
+  return {read:async p=>{const r=await DK.fs.readFile(dir+p);return typeof r==='string'?r:new TextDecoder().decode(r)},exists:p=>DK.fs.exists(dir+p),write:(p,t)=>DK.fs.writeFile(dir+p,t,'utf8'),copy:(a,b)=>DK.fs.copyFile(dir+a,dir+b),mkdir:p=>DK.fs.mkdir(dir+p,{recursive:true}),reveal:p=>DK.shell.showItemInFolder(dir+p)};
+ }
+ let root=S.root;if(root){try{if(await root.requestPermission({mode:'readwrite'})!=='granted')root=null}catch(e){root=null}}
+ if(!root){try{root=await showDirectoryPicker({mode:'readwrite',id:'mzg'})}catch(e){return null}}
+ const dirOf=async(p,create)=>{const parts=p.split('/').filter(Boolean);parts.pop();let d=root;for(const x of parts)d=await d.getDirectoryHandle(x,{create});return d};
+ const fh=async(p,create)=>(await dirOf(p,create)).getFileHandle(p.split('/').pop(),{create});
+ const put=async(p,data)=>{const w=await (await fh(p,true)).createWritable();await w.write(data);await w.close()};
+ return {read:async p=>(await (await fh(p,false)).getFile()).text(),exists:async p=>{try{await fh(p,false);return true}catch(e){return false}},write:put,copy:async(a,b)=>put(b,await (await fh(a,false)).getFile()),mkdir:async p=>dirOf(p+'/x',true),reveal:async()=>{}};
+}
+/* our own XMP (AI WEDDING EDITOR or this gallery): replace only rating and label, keep the rest */
+function mergeXmp(o,p){
+ if(/x:xmptk="Mirzakhanyangallery"/.test(o))return xmp(p);
+ return setXmp(o,LRAT(p),LLAB(p));
+}
+$('#exGo').onclick=async()=>{
+ const b=$('#exGo');b.disabled=true;b.textContent='Работаю…';
+ try{
+  const T=await target();if(!T){toast('Папка не выбрана');return}
+  const sub='Mirzakhanyangallery - отбор/',doX=$('#exX').checked,doC=$('#exC').checked;
+  let w=0,upd=0,kept=0,miss=0,cp=0,i=0;
+  for(const p of S.photos){
+   if(!p.done||p.err)continue;
+   if(++i%25===0)b.textContent='Работаю… '+i;
+   if(!(await T.exists(p.rel))){miss++;continue}
+   if(doX&&p.isRaw&&(p.st.f||p.st.s||p.st.l)){const x=p.rel.replace(/\.[^./]+$/,'.xmp');if(!(await T.exists(x))){await T.write(x,xmp(p));w++}else{const o=await T.read(x).catch(()=>'');const t=mergeXmp(o,p);if(t){await T.write(x,t);upd++}else kept++}if(shootOn())SH.x[p.rel]=lsig(p)}
+   if(doC&&p.st.f==='pick'){
+    await T.mkdir(sub);
+    for(const rel of [p.rel,p.pairRel].filter(Boolean)){const t=sub+rel.split('/').pop();if(await T.exists(t))continue;if(await T.exists(rel)){await T.copy(rel,t);cp++}}
+   }
+  }
+  if(shootOn()){shootDirty();lrStatus()}
+  $('#exNote').textContent=`XMP записано: ${w}`+(upd?`, обновлено существующих XMP (только звёзды и метка): ${upd}`:``)+(kept?`, не удалось прочитать XMP: ${kept}`:'')+`. Скопировано файлов: ${cp}.`+(miss?` Не найдено в этой папке: ${miss}. Проверьте, что выбрали ту же папку.`:'');
+  if(doC&&cp)T.reveal(sub).catch(()=>{});
+ }catch(e){
+  const m=String(e&&e.message||e);
+  $('#exNote').textContent=m.startsWith('EPERM')||/NotAllowed/.test(m)?'Программе не дали доступ к файлам. Разрешите доступ и попробуйте снова.':'Ошибка: '+m;
+ }finally{b.disabled=false;b.textContent='Выбрать папку и выполнить'}
+};
+
+/* ---------- native Mac app bridge (Mirzakhanyangallery.app) ---------- */
+const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.native);
+const nat=(op,a={})=>window.webkit.messageHandlers.native.postMessage({op,...a});
+if(NATIVE){
+ DK={native:true,
+  fs:{readdir:p=>nat('readdir',{path:p}),stat:p=>nat('stat',{path:p}),exists:p=>nat('exists',{path:p}),
+   readFile:async p=>{const r=await fetch('mzg://app/__file?p='+encodeURIComponent(p));if(!r.ok)throw new Error('ENOENT: '+p);return new Uint8Array(await r.arrayBuffer())},
+   writeFile:(p,t)=>nat('write',{path:p,text:String(t)}),copyFile:(a,b)=>nat('copy',{from:a,to:b}),mkdir:p=>nat('mkdir',{path:p}),rm:async()=>{}},
+  shell:{showItemInFolder:p=>nat('reveal',{path:p})},permissions:{state:async()=>'granted'}};
+ S.kv={};
+ store.get=k=>{try{return k in S.kv?JSON.parse(S.kv[k]):null}catch(e){return null}};
+ store.set=(k,v)=>{const j=JSON.stringify(v);S.kv[k]=j;nat('kvSet',{k,v:j}).catch(()=>{})};
+ (async()=>{try{S.kv=await nat('kvAll')||{}}catch(e){S.kv={}}const dir=store.get('mzg:dir');if(dir&&!S.photos.length&&await DK.fs.exists(dir))openDeskDir(dir)})();
+}
+/* ---------- AI: eyes and expressions (MediaPipe Face Landmarker, runs locally) ---------- */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3';
+const AIF={mod:[MP+'/vision_bundle.mjs',MP+'/vision_bundle.js',MP],loader:[MP+'/wasm/vision_wasm_internal.js'],wasm:[MP+'/wasm/vision_wasm_internal.wasm'],model:['https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task']};
+const AI={on:false,lm:null};
+const aiSt=t=>{$('#aiSt').textContent=t};
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mzg-ai',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function iget(db,k){return new Promise((res,rej)=>{const t=db.transaction('f').objectStore('f').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})}
+function iput(db,k,v){return new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function grab(u){
+ try{const r=await fetch(u);if(r.ok)return await r.blob()}catch(e){}
+ if(DK&&DK.fs){try{const t=(await DK.os.tmpdir())+'/mzg-'+Math.random().toString(36).slice(2);const r=await DK.childProcess.exec(`curl -fsSL -o '${t}' '${u}'`,{timeout:180000});if(r.code===0){const b=await DK.fs.readFile(t);DK.fs.rm(t).catch(()=>{});return new Blob([b])}}catch(e){}}
+ return null;
+}
+async function aiFiles(){
+ if(DK&&DK.native){
+  const dir=(await nat('support'))+'ai/',out={};
+  for(const k in AIF){const p=dir+k;
+   if(!(await DK.fs.exists(p))){aiSt('ИИ: загрузка модели (один раз)…');for(const u of AIF[k])if(await nat('download',{url:u,path:p}))break}
+   if(!(await DK.fs.exists(p)))throw new Error('нет файла '+k);
+   out[k]=new Blob([await DK.fs.readFile(p)]);
+  }
+  return out;
+ }
+ const db=await idb(),out={};
+ for(const k in AIF){
+  out[k]=await iget(db,k);if(out[k])continue;
+  aiSt('ИИ: загрузка модели (один раз)…');
+  for(const u of AIF[k]){out[k]=await grab(u);if(out[k])break}
+  if(!out[k])throw new Error('нет файла '+k);
+  await iput(db,k,out[k]);
+ }
+ return out;
+}
+async function aiInit(){
+ if(AI.on||AI.busy||!(STANDALONE||(DK&&DK.fs)))return;AI.busy=true;
+ try{
+  aiSt('ИИ: запуск…');
+  const f=await aiFiles(),u=(b,t)=>URL.createObjectURL(new Blob([b],{type:t}));
+  const v=await import(u(f.mod,'text/javascript')),vis=v.FaceLandmarker?v:(v.default||v);
+  const fs={wasmLoaderPath:u(f.loader,'text/javascript'),wasmBinaryPath:u(f.wasm,'application/wasm')};
+  const buf=new Uint8Array(await f.model.arrayBuffer());
+  const make=d=>vis.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'IMAGE',numFaces:6,outputFaceBlendshapes:true,minFaceDetectionConfidence:.35,minFacePresenceConfidence:.35});
+  try{AI.lm=await make('GPU')}catch(e){AI.lm=await make('CPU')}
+  AI.on=true;aiSt('ИИ: глаза и эмоции включены');aiPump();
+ }catch(e){console.warn(e);aiSt(navigator.onLine?'ИИ не запустился':'ИИ: подключите интернет один раз для загрузки модели')}
+ AI.busy=false;
+}
+function readBS(c){
+ const m={};for(const k of c)m[k.categoryName]=k.score;
+ const both=Math.min(m.eyeBlinkLeft||0,m.eyeBlinkRight||0),smile=((m.mouthSmileLeft||0)+(m.mouthSmileRight||0))/2,jaw=m.jawOpen||0,brow=m.browInnerUp||0,frown=((m.mouthFrownLeft||0)+(m.mouthFrownRight||0))/2,wide=((m.eyeWideLeft||0)+(m.eyeWideRight||0))/2;
+ let emo='спокойное';
+ if(smile>.55&&jaw>.3)emo='смех';else if(smile>.4)emo='улыбка';else if(jaw>.35&&(brow>.35||wide>.35))emo='удивление';else if(frown>.3&&brow>.25)emo='грусть';
+ return {closed:both>.55&&smile<.75,smile,emo};
+}
+function regionSharp(bm,x,y,w,h){const W=Math.max(3,Math.round(w)),H=Math.max(3,Math.round(h)),c=mk(W,H),x2=c.getContext('2d',{willReadFrequently:true});x2.drawImage(bm,x,y,w,h,0,0,W,H);const d=x2.getImageData(0,0,W,H).data,g=new Float32Array(W*H);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.2126*d[j]+.7152*d[j+1]+.0722*d[j+2];return lapRMS(g,W,1,1,W-1,H-1)}
+async function aiPhoto(p){
+ const r=await job({op:'ai',file:p.file,isRaw:p.isRaw,faces:(p.faces||[]).slice(0,6).map(f=>({x:f.x,y:f.y,w:f.w,h:f.h}))});
+ if(r.crops)r.crops.forEach((bm,i)=>{try{const res=AI.lm.detect(bm),bs=res.faceBlendshapes&&res.faceBlendshapes[0];if(bs)Object.assign(p.faces[i],readBS(bs.categories))}catch(e){}bm.close()});
+ else if(r.img){
+  try{
+   const res=AI.lm.detect(r.img),W=r.img.width,H=r.img.height,fs=[];
+   (res.faceLandmarks||[]).forEach((lm,i)=>{
+    let x0=1,y0=1,x1=0,y1=0;for(const q of lm){if(q.x<x0)x0=q.x;if(q.y<y0)y0=q.y;if(q.x>x1)x1=q.x;if(q.y>y1)y1=q.y}
+    x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(1,x1);y1=Math.min(1,y1);const w=x1-x0,h=y1-y0;if(w<.025)return;
+    const f={x:x0,y:y0,w,h,sh:regionSharp(r.img,(x0+w*.18)*W,(y0+h*.18)*H,w*.64*W,h*.64*H)};
+    const bs=res.faceBlendshapes&&res.faceBlendshapes[i];if(bs)Object.assign(f,readBS(bs.categories));fs.push(f);
+   });
+   fs.sort((a,b)=>b.w*b.h-a.w*a.h);p.faces=fs;p.fsharp=fs.length?Math.max(...fs.slice(0,3).map(f=>f.sh)):0;
+  }catch(e){}
+  r.img.close();
+ }
+ const top=(p.faces||[]).slice(0,3).filter(f=>f.emo);
+ p.blink=top.some(f=>f.closed);p.smile=top.length?Math.max(...top.map(f=>f.smile)):0;p.emo=top[0]?top[0].emo:null;
+}
+let aiBusy=false;
+async function aiPump(){
+ if(aiBusy||!AI.on)return;aiBusy=true;let n=0;
+ const next=()=>{const c=S.vis[S.cur];if(c&&c.done&&!c.err&&!c.ai)return c;return S.photos.find(q=>q.done&&!q.err&&!q.ai)};
+ await Promise.all([0,1,2,3].map(async()=>{let p;while((p=next())){
+  p.ai=true;try{await aiPhoto(p);p.aiDone=true;cacheSave(p)}catch(e){}
+  aiSt(`ИИ: глаза и эмоции ${S.photos.filter(q=>q.ai).length} из ${S.photos.length}`);
+  if(++n%30===0&&!S.running)regroup(false);
+  if(S.vis[S.cur]===p){$('#side').dataset.id='';schedSide();if(S.mode==='loupe'){side(p,$('#lpSide'),full(p,lmax()));loupeTags()}}
+ }}));
+ aiBusy=false;aiSt('ИИ: глаза и эмоции включены');if(!S.running)regroup(true);
+}
+/* ---------- recent folders as tabs ---------- */
+const recents=()=>{const l=store.get('mzg:dirs');if(Array.isArray(l)&&l.length)return l;const d=store.get('mzg:dir');return d?[d]:[]};
+function addRecent(d){store.set('mzg:dirs',[d,...recents().filter(x=>x!==d)].slice(0,12));drawRecent()}
+function drawRecent(){
+ const l=recents(),el=$('#recent');
+ if(!(DK&&DK.fs)||!l.length){el.hidden=true;return}
+ el.hidden=false;
+ el.innerHTML=l.map(d=>`<button class="ft${d===S.dir?' on':''}" data-dir="${esc(d)}" title="${esc(d)}">${esc(d.replace(/\/$/,'').split('/').pop())}<s data-x="1" title="Убрать из списка (файлы не трогаются)">×</s></button>`).join('');
+}
+$('#recent').addEventListener('click',async e=>{
+ const b=e.target.closest('.ft');if(!b)return;const d=b.dataset.dir;
+ if(e.target.dataset.x){store.set('mzg:dirs',recents().filter(x=>x!==d));drawRecent();return}
+ if(d===S.dir)return;
+ let ok=false;try{ok=await DK.fs.exists(d)}catch(err){}
+ if(!ok)return toast('Папка недоступна: возможно, диск не подключён');
+ openDeskDir(d);
+});
+/* ---------- delete to Trash ---------- */
+const canTrash=()=>!!(DK&&DK.shell&&DK.shell.trashItem&&!DK.native&&S.dir);
+let delList=[];
+const noAsk=()=>store.get('mzg:noask')===true;
+function askDelete(list){
+ list=(list||[]).filter(Boolean);
+ if(!canTrash())return toast('Удаление работает в приложении Mirzakhanyangallery, открытом через папку');
+ if(!list.length)return toast('Нет кадров в браке');
+ delList=list;
+ if(noAsk())return doDelete();
+ $('#delT').textContent=list.length===1?'Удалить '+list[0].name+'?':'Удалить брак: '+list.length+' кадров?';
+ $('#delP').textContent='Файлы (RAW, парный JPEG и XMP) будут перемещены в Корзину macOS. Пока Корзина не очищена, их можно вернуть.';
+ $('#delSkip').checked=false;$('#del').hidden=false;$('#delGo').focus();
+}
+function setNoAsk(v){store.set('mzg:noask',!!v);$('#delAsk').checked=!v}
+$('#delNo').onclick=()=>$('#del').hidden=true;
+$('#delGo').onclick=()=>{if($('#delSkip').checked){setNoAsk(true);toast('Больше не спрашиваю. Вернуть подтверждение можно галочкой «Спрашивать перед удалением» вверху.',6000)}doDelete()};
+$('#delAsk').addEventListener('change',e=>{setNoAsk(!e.target.checked);e.target.blur();toast(e.target.checked?'Перед удалением снова будет подтверждение':'Кадры будут сразу уходить в Корзину, без вопроса')});
+let delBusy=false;
+async function doDelete(){
+ if(delBusy||!delList.length)return;delBusy=true;
+ const b=$('#delGo'),list=delList,one=list.length===1,inLoupe=S.mode==='loupe'&&one;
+ b.disabled=true;b.textContent='Удаляю…';let ok=0,fail=0;
+ for(const p of list){
+  try{
+   for(const rel of [p.rel,p.pairRel].filter(Boolean))await DK.shell.trashItem(S.dir+rel);
+   const x=S.dir+p.rel.replace(/\.[^./]+$/,'.xmp');if(await DK.fs.exists(x).catch(()=>false))await DK.shell.trashItem(x).catch(()=>{});
+   p.gone=true;ok++;
+  }catch(err){fail++}
+ }
+ S.photos=S.photos.filter(p=>!p.gone);cache.clear();delList=[];
+ b.disabled=false;b.textContent='Переместить в Корзину';$('#del').hidden=true;
+ if(!inLoupe&&S.mode!=='grid')closeOver();
+ regroup(false);
+ if(inLoupe){if(S.vis.length){S.cur=Math.min(S.cur,S.vis.length-1);showLoupe()}else closeOver()}
+ toast(one&&ok?'В Корзину: '+list[0].name:'В Корзину: '+ok+(fail?', не удалось: '+fail:''),3500);
+ delBusy=false;
+}
+$('#bDel').onclick=()=>askDelete(S.photos.filter(p=>p.st.f==='reject'));
+/* ---------- AI culling with Claude: looks at contact sheets like a photographer ---------- */
+let SMP=null,CL=null;
+const CPROMPT=`Ты опытный свадебный фотограф и отбираешь кадры свадебной съёмки. На изображении контактный лист: кадры пронумерованы в левом верхнем углу, идут подряд по времени съёмки.
+Правила отбора:
+- Важные моменты свадьбы (кольца, первая встреча, венчание, родители, первый танец, торт, букет) оставляй, даже если кадр не идеален.
+- Групповые фото: у всех должны быть открыты глаза.
+- Портреты: главное эмоция и красивое выражение лица.
+- Серия похожих кадров (та же поза, тот же момент): оставь лучшие 1-2, остальные в брак.
+- В брак: дубли, кадры где передний план закрывают размытые головы, руки или телефоны, лицо главного героя скрыто или отвёрнуто, герой слишком мелкий или у края, тёмные и непонятные кадры, случайные нажатия, неудачная композиция (руки/ноги обрезаны по суставам, завален горизонт) если момент не важен.
+- Обычно остаётся 75-85% кадров. Лучших (best) мало: только самые сильные кадры, примерно 1 из 25.
+Данные программы по каждому кадру (резкость 0-100, глаза, эмоция):
+`;
+async function csheet(items){
+ const cols=4,cw=340,rows=Math.ceil(items.length/cols),pad=6,c=mk(cols*(cw+pad)+pad,rows*(cw+pad)+pad),x=c.getContext('2d');
+ x.fillStyle='#1e1e1e';x.fillRect(0,0,c.width,c.height);
+ for(let i=0;i<items.length;i++){
+  const p=items[i],bm=await createImageBitmap(p.thumbBlob),k=Math.min(cw/bm.width,cw/bm.height),w=bm.width*k,h=bm.height*k;
+  const X=pad+(i%cols)*(cw+pad),Y=pad+((i/cols)|0)*(cw+pad);
+  x.drawImage(bm,X+(cw-w)/2,Y+(cw-h)/2,w,h);bm.close&&bm.close();
+  x.fillStyle='#000c';x.fillRect(X,Y,44,30);x.fillStyle='#fff';x.font='700 22px system-ui,sans-serif';x.fillText(String(i+1),X+8,Y+23);
+ }
+ return toJpeg(c);
+}
+async function claudeCull(){
+ if(CL){CL.abort();return}
+ if(S.running)return toast('Дождитесь окончания анализа');
+ if(SMP.api&&!(await SMP.api.hasKey()))return openKey(true);
+ const lim=await SMP.limits().catch(()=>null);if(!lim||!lim.images)return toast('Отправка фото в Claude здесь недоступна');
+ const all=[];for(const s of S.scenes)for(const p of s.items)if(p.done&&!p.err&&!p.cl&&p.thumbBlob)all.push(p);
+ if(!all.length)return toast('ИИ уже посмотрел все кадры этой съёмки');
+ const N=16,btn=$('#bClaude');CL=new AbortController();btn.textContent='Остановить ИИ';
+ let done=0,stopped=false,errShown=false;
+ for(let i=0;i<all.length;i+=N){
+  if(CL.signal.aborted){stopped=true;break}
+  const b=all.slice(i,i+N);aiSt(`Claude смотрит кадры: ${done} из ${all.length}`);
+  const meta=b.map((p,j)=>`${j+1}: сцена ${p.scene.n}, резкость ${pct(p)}${p.blink?', закрыты глаза':''}${p.emo?', '+p.emo:''}${p.faces&&p.faces.length?', лиц '+p.faces.length:''}`).join('\n');
+  try{
+   const img=await csheet(b);
+   const r=await SMP.json(CPROMPT+meta+`\n\nОтветь только JSON-массивом, по одному объекту на каждый из ${b.length} кадров: [{"n":1,"keep":true,"best":false,"why":"коротко по-русски, до 10 слов"}]`,{images:[img],signal:CL.signal});
+   for(const o of Array.isArray(r)?r:[]){
+    const p=b[(+o.n)-1];if(!p)continue;
+    p.cl=true;p.why=String(o.why||'').slice(0,140);store.set('mzg:ai:'+skey(p),{why:p.why});if(shootOn()){SH.ai[p.rel]=p.why;shootDirty()}
+    if(!p.st.m||p.st.c){p.st.f=o.keep?'pick':'reject';p.st.s=o.keep?(o.best?3:1):0;p.st.m=true;p.st.c=true;save(p)}
+    updateCard(p);
+   }
+   done+=b.length;
+  }catch(e){
+   const c=e&&e.code;
+   if(c==='cancelled'){stopped=true;break}
+   if(c==='invalid_json'||c==='empty_completion'||c==='refused'){done+=b.length;continue}
+   if(c==='bad_key'||c==='no_key'){toast('Ключ Claude не подошёл. Проверьте его.',7000);stopped=errShown=true;openKey(true);break}
+   if(c==='rate_limited'){toast('Лимит Claude исчерпан. Отобранное сохранено, продолжите позже той же кнопкой.',7000);stopped=errShown=true;break}
+   if(['not_granted','sampling_disabled','not_declared','capability_disabled','images_unavailable'].includes(c)){toast('Claude недоступен для программы');stopped=errShown=true;break}
+   toast('Ошибка Claude: '+(e&&e.message||c),7000);stopped=errShown=true;break;
+  }
+ }
+ CL=null;btn.textContent='ИИ-отбор Claude';aiSt(AI.on?'ИИ: глаза и эмоции включены':'');render();
+ const pk=S.photos.filter(p=>p.st.f==='pick').length;
+ if(!errShown)toast((stopped?'ИИ-отбор остановлен. ':'ИИ-отбор готов. ')+'Отобрано '+pk+' из '+S.photos.length+'. Причины видны под каждым кадром.',6000);
+}
+$('#bClaude').onclick=claudeCull;
+/* ---------- standalone Mac app: Claude API with the person's own key ---------- */
+function apiSampler(api){return {api,limits:async()=>({images:true}),json:async(prompt,o={})=>{
+ const imgs=[];for(const b of o.images||[])imgs.push(new Uint8Array(await b.arrayBuffer()));
+ if(o.signal&&o.signal.aborted)throw {code:'cancelled'};
+ const r=await api.ask(prompt,imgs);
+ if(o.signal&&o.signal.aborted)throw {code:'cancelled'};
+ if(!r||r.error)throw {code:r&&r.code||'api_error',message:r&&r.error||'нет ответа'};
+ const t=String(r.text||''),a=t.indexOf('['),z=t.lastIndexOf(']');
+ try{return JSON.parse(t.slice(a,z+1))}catch(e){throw {code:'invalid_json'}}
+}}}
+let keyThen=false;
+async function openKey(then){
+ if(!SMP||!SMP.api)return;keyThen=!!then;
+ const has=await SMP.api.hasKey();$('#keyDel').hidden=!has;$('#keyIn').value='';
+ $('#keyGo').textContent=then?'Сохранить и начать':'Сохранить';$('#keyM').hidden=false;$('#keyIn').focus();
+}
+$('#bKey').onclick=()=>openKey(false);
+$('#keyNo').onclick=()=>{$('#keyM').hidden=true;$('#keyIn').value=''};
+$('#keyDel').onclick=async()=>{await SMP.api.setKey('');$('#keyM').hidden=true;toast('Ключ удалён')};
+$('#keyGo').onclick=async()=>{
+ const k=$('#keyIn').value.trim();if(!/^sk-ant-/.test(k))return toast('Ключ должен начинаться с sk-ant-');
+ await SMP.api.setKey(k);$('#keyIn').value='';$('#keyM').hidden=true;toast('Ключ сохранён');
+ if(keyThen&&S.photos.length&&!S.running)claudeCull();
+};
+$('#keyIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#keyGo').click();if(e.key==='Escape')$('#keyNo').click();e.stopPropagation()});
+/* AI culling starts by itself once a shoot is analysed */
+let autoAsked=false;
+async function autoAI(){
+ if(!SMP||CL||S.running||store.get('mzg:aiauto')===false)return;
+ if(!S.photos.some(p=>p.done&&!p.err&&!p.cl))return;
+ if(SMP.api&&!(await SMP.api.hasKey())){if(!autoAsked){autoAsked=true;toast('Для автоматического ИИ-отбора добавьте ключ Claude (кнопка «Ключ ИИ»)',7000)}return}
+ claudeCull();
+}
+function showAI(){$('#bClaude').hidden=!SMP;$('#aiAutoWrap').hidden=!SMP;$('#aiAuto').checked=store.get('mzg:aiauto')!==false;$('#bKey').hidden=!(SMP&&SMP.api)}
+$('#aiAuto').addEventListener('change',e=>{store.set('mzg:aiauto',e.target.checked);e.target.blur();if(e.target.checked)autoAI()});
+aiInit();
+resume();
+const hro=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px'));hro.observe($('.top'));
+/* ---------- Claude capabilities ---------- */
+function icon(){
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ x.fillStyle='#17181b';x.beginPath();x.roundRect(8,8,240,240,56);x.fill();
+ x.strokeStyle='#3d7bff';x.lineWidth=16;x.beginPath();x.arc(128,132,72,0,Math.PI*2);x.stroke();
+ x.fillStyle='#f4f4f5';x.font='700 92px Manrope, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('M',128,138);
+ x.fillStyle='#21b35b';x.beginPath();x.arc(190,66,22,0,Math.PI*2);x.fill();
+ return c.toDataURL('image/png');
+}
+const st0=()=>false;
+/* app settings (last folder, recent shoots) kept in a file, not only in browser storage */
+const APPK=new Set(['mzg:dir','mzg:dirs','mzg:cur','mzg:lrsync','mzg:aiauto','mzg:view','mzg:noask']);
+async function deskKv(d){
+ try{
+  const base='~/Library/Application Support/Mirzakhanyangallery/',f=base+'settings.json';
+  let kv={};
+  try{if(await d.fs.exists(f))kv=JSON.parse(asText(await d.fs.readFile(f)))||{}}catch(e){kv={}}
+  const g0=store.get,s0=store.set;
+  for(const k of APPK)if(!(k in kv)){const v=g0(k);if(v!=null)kv[k]=JSON.stringify(v)}
+  let t=0;
+  const flush=async()=>{t=0;try{await d.fs.mkdir(base,{recursive:true});await d.fs.writeFile(f,JSON.stringify(kv),'utf8')}catch(e){console.warn('settings',e)}};
+  store.get=k=>{if(APPK.has(k)&&k in kv){try{return JSON.parse(kv[k])}catch(e){return null}}return g0(k)};
+  store.set=(k,v)=>{s0(k,v);if(APPK.has(k)){kv[k]=JSON.stringify(v);clearTimeout(t);t=setTimeout(flush,300)}};
+ }catch(e){console.warn(e)}
+}
+$('#lrSync').addEventListener('change',e=>{store.set('mzg:lrsync',e.target.checked);e.target.blur();if(e.target.checked){S.lrErr=false;lrQueue();toast('Отбор будет сразу записываться в XMP для Lightroom')}else{lrStatus();toast('Запись XMP выключена')}});
+if(window.claude&&claude.use){
+ claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+ if(window.mzgApp&&mzgApp.ai){SMP=apiSampler(mzgApp.ai);showAI()}
+ else claude.use('sample').then(s=>{SMP=s;showAI()}).catch(()=>{});
+ claude.use('desktop').then(async d=>{
+  DK=d;
+  if(d&&d.fs){
+   document.body.classList.add('desk');
+   const st=await d.permissions.state('full-access').catch(()=>'unavailable');
+   if(st==='granted')await deskKv(d);
+   $('#bDel').hidden=!(d.shell&&d.shell.trashItem);$('#askWrap').hidden=$('#bDel').hidden;$('#delAsk').checked=!noAsk();drawRecent();
+   $('#lrWrap').hidden=false;$('#lrSync').checked=store.get('mzg:lrsync')!==false;
+   d.app.dock.setIcon(icon()).catch(()=>{});
+   d.window.setOptions({titleBarStyle:'hiddenInset',dragHeight:52,width:1440,height:920,minWidth:900,minHeight:620}).catch(()=>{});
+   const dir=store.get('mzg:dir');
+   if(dir&&!S.photos.length){
+    let ok=false;if(st==='granted'){try{ok=await d.fs.exists(dir)}catch(e){}}
+    if(ok)openDeskDir(dir);
+    else{const b=$('#bResume');b.hidden=false;b.textContent='Продолжить: '+dir.replace(/\/$/,'').split('/').pop();
+     b.onclick=async()=>{try{if(await d.fs.exists(dir))return openDeskDir(dir)}catch(e){}toast('Папка не найдена, откройте её заново')}}
+   }else if(st0())aiInit();
+  }else if(d&&d.install){
+   const st=await d.install.state().catch(()=>'unavailable');
+   const b=$('#bInstall');
+   if(st==='available'||(st==='installed'&&d.install.open)){
+    b.hidden=false;b.textContent=st==='installed'?'Открыть приложение':'Установить на Mac';
+    b.onclick=async()=>{const r=await (st==='installed'?d.install.open():d.install.request()).catch(()=>'failed');if(r==='failed'||r==='unavailable')toast('Установка сейчас недоступна')};
+   }
+  }
+ }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>

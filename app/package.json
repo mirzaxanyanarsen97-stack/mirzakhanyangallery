@@ -1,0 +1,13 @@
+{
+  "name": "mirzakhanyangallery",
+  "productName": "Mirzakhanyangallery",
+  "version": "1.0.3",
+  "description": "Отбор свадебных фотографий",
+  "main": "main.js",
+  "author": "Arsen Mirzakhanyan",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}
