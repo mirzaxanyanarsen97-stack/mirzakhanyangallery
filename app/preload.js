@@ -1,6 +1,6 @@
 // Gives the page (index.html) the same "desktop" interface it uses inside Claude,
 // backed by this app's own file access, plus the Claude API with the person's key.
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const fsCall = async (op, a, b, c) => {
   const r = await ipcRenderer.invoke('fs', op, a, b, c);
@@ -29,6 +29,8 @@ const desktop = {
   window: { setOptions: async () => {} },
   childProcess: { exec: async () => ({ code: 1, stdout: '', stderr: '', signal: null, truncated: false }) },
   os: { tmpdir: () => ipcRenderer.invoke('tmpdir') },
+  pathForFile: (f) => { try { return webUtils.getPathForFile(f); } catch (e) { return ''; } },
+  onFlush: (cb) => ipcRenderer.on('flush', async () => { try { await cb(); } catch (e) {} ipcRenderer.send('flushed'); }),
   pickFolder: (prompt) => ipcRenderer.invoke('pickFolder', prompt),
   readdirStat: async (p) => { const r = await ipcRenderer.invoke('readdirStat', p); if (r && r.err) throw new Error(r.err); return r.ok; },
   preview: async (p) => { const r = await ipcRenderer.invoke('preview', p); if (r && r.err) throw new Error(r.err); return r.ok; },

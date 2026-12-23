@@ -12,6 +12,9 @@ const home = os.homedir();
 const P = (p) => (typeof p === 'string' && p.startsWith('~') ? path.join(home, p.slice(1)) : p);
 
 let win = null;
+let quitting = false;
+app.on('before-quit', () => { quitting = true; });
+const msgBox = (o) => (win ? dialog.showMessageBox(win, o) : dialog.showMessageBox(o));
 
 function createWindow() {
   win = new BrowserWindow({
@@ -41,10 +44,41 @@ function createWindow() {
       if (/^https:\/\//.test(url)) shell.openExternal(url);
     }
   });
-  win.on('closed', () => { win = null; });
+  // before closing, let the page save the last marks (at most 5 seconds)
+  const w = win;
+  let saved = false;
+  w.on('close', (e) => {
+    if (saved || w.webContents.isDestroyed() || w.webContents.isCrashed()) return;
+    e.preventDefault();
+    if (w.saving) return;
+    w.saving = true;
+    const finish = () => {
+      if (saved) return;
+      saved = true;
+      clearTimeout(t);
+      ipcMain.removeListener('flushed', finish);
+      if (quitting) app.quit(); else if (!w.isDestroyed()) w.close();
+    };
+    const t = setTimeout(finish, 5000);
+    ipcMain.on('flushed', finish);
+    w.webContents.send('flush');
+  });
+  w.on('closed', () => { if (win === w) win = null; });
 }
 
 // ---------- files ----------
+// write to a temporary file first, then swap: an XMP or marks file is never left half-written
+let tmpN = 0;
+async function writeSafe(file, data) {
+  const tmp = path.join(path.dirname(file), '.' + path.basename(file) + '.' + process.pid + '-' + (++tmpN) + '.tmp');
+  try {
+    await fsp.writeFile(tmp, data);
+    await fsp.rename(tmp, file);
+  } catch (e) {
+    await fsp.rm(tmp, { force: true }).catch(() => {});
+    throw e;
+  }
+}
 ipcMain.handle('fs', async (_e, op, a, b, c) => {
   try {
     switch (op) {
@@ -63,7 +97,7 @@ ipcMain.handle('fs', async (_e, op, a, b, c) => {
         return { ok: b === 'utf8' ? buf.toString('utf8') : new Uint8Array(buf.buffer, buf.byteOffset, buf.length) };
       }
       case 'writeFile':
-        await fsp.writeFile(P(a), typeof b === 'string' ? b : Buffer.from(b));
+        await writeSafe(P(a), typeof b === 'string' ? b : Buffer.from(b));
         return { ok: true };
       case 'rename':
         await fsp.rename(P(a), P(b));
@@ -106,7 +140,8 @@ ipcMain.handle('preview', async (_e, p) => {
     if (PCACHE.has(key)) { const v = PCACHE.get(key); PCACHE.delete(key); PCACHE.set(key, v); return { ok: v }; }
     const r = raw.extract(await fsp.readFile(P(p)));
     if (!r) return { err: 'нет встроенного превью' };
-    PCACHE.set(key, r); pcacheBytes += r.jpeg.length;
+    if (!PCACHE.has(key)) pcacheBytes += r.jpeg.length;
+    PCACHE.set(key, r);
     while (pcacheBytes > 400 * 1024 * 1024 && PCACHE.size > 1) {
       const [k, v] = PCACHE.entries().next().value; PCACHE.delete(k); pcacheBytes -= v.jpeg.length;
     }
@@ -161,6 +196,7 @@ ipcMain.handle('ai:ask', async (_e, prompt, imgs) => {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model: MODEL, max_tokens: 4096, messages: [{ role: 'user', content }] }),
+      signal: AbortSignal.timeout(180000),
     });
     const j = await r.json().catch(() => null);
     if (!r.ok) {
@@ -185,23 +221,28 @@ let updating = false;
 async function checkUpdate(manual) {
   if (updating) return;
   if (!UPDATE_URL || !app.isPackaged || process.platform !== 'darwin') {
-    if (manual) dialog.showMessageBox(win, { message: 'Обновления пока не настроены', detail: 'Эта сборка не знает, где искать новые версии.' });
+    if (manual) msgBox({ message: 'Обновления пока не настроены', detail: 'Эта сборка не знает, где искать новые версии.' });
     return;
   }
   let info;
   try {
     const r = await fetch(UPDATE_URL + (UPDATE_URL.includes('?') ? '&' : '?') + 't=' + Date.now());
+    if (r.status === 404) {
+      if (manual) msgBox({ type: 'warning', message: 'Обновление ещё не готово', detail: 'На странице загрузок нет файлов новой версии. Попробуйте позже.' });
+      return;
+    }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
     info = await r.json();
   } catch (e) {
-    if (manual) dialog.showMessageBox(win, { type: 'warning', message: 'Не удалось проверить обновления', detail: 'Нет связи с интернетом? ' + e.message });
+    if (manual) msgBox({ type: 'warning', message: 'Не удалось проверить обновления', detail: 'Проверьте интернет и попробуйте ещё раз. ' + e.message });
     return;
   }
   const url = info && info[process.arch === 'arm64' ? 'arm64' : 'x64'];
   if (!info || !url || !newer(info.version, app.getVersion())) {
-    if (manual) dialog.showMessageBox(win, { message: 'У вас последняя версия', detail: 'Версия ' + app.getVersion() });
+    if (manual) msgBox({ message: 'У вас последняя версия', detail: 'Версия ' + app.getVersion() });
     return;
   }
-  const { response } = await dialog.showMessageBox(win, {
+  const { response } = await msgBox({
     type: 'info',
     buttons: ['Обновить сейчас', 'Позже'],
     defaultId: 0,
@@ -214,6 +255,8 @@ async function checkUpdate(manual) {
   try {
     const appPath = path.resolve(process.execPath, '../../..');
     if (!appPath.endsWith('.app')) throw new Error('не найдена программа: ' + appPath);
+    if (appPath.includes('/AppTranslocation/')) throw new Error('сначала перетащите Mirzakhanyangallery в папку «Программы» и откройте её оттуда');
+    await fsp.access(path.dirname(appPath), fs.constants.W_OK);
     const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'mzg-update-'));
     const zipPath = path.join(tmp, 'update.zip');
     const res = await fetch(url);
@@ -248,7 +291,7 @@ async function checkUpdate(manual) {
   } catch (e) {
     updating = false;
     if (win) win.setProgressBar(-1);
-    dialog.showMessageBox(win, { type: 'warning', message: 'Обновить не получилось', detail: String(e.message || e) + '\n\nПрограмма продолжит работать в текущей версии.' });
+    msgBox({ type: 'warning', message: 'Обновить не получилось', detail: String(e.message || e) + '\n\nПрограмма продолжит работать в текущей версии.' });
   }
 }
 

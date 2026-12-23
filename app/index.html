@@ -178,7 +178,7 @@ figcaption{width:0;min-width:100%;padding:5px 3px 1px;font-size:12px;display:gri
 kbd{font:600 12px Manrope,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--pan2);color:var(--ink)}
 </style>
 <div class="wrap" id="wrap" hidden><aside class="scl" id="scl" hidden></aside><main id="grid"></main><aside class="side" id="side"><h4>Лица крупно</h4><p class="sub">Выберите кадр.</p></aside></div>
-<div class="keys" id="keys" hidden><span><kbd>←</kbd><kbd>→</kbd> кадр</span><span><kbd>↑</kbd><kbd>↓</kbd> сцена</span><span><kbd>Пробел</kbd> крупно</span><span><kbd>P</kbd> отбор</span><span><kbd>X</kbd> брак</span><span><kbd>U</kbd> снять</span><span><kbd>1</kbd>–<kbd>5</kbd> звёзды, <kbd>0</kbd> сброс</span><span><kbd>6</kbd>–<kbd>9</kbd> цвет</span><span><kbd>⌘</kbd><kbd>Z</kbd> отменить</span><span><kbd>C</kbd> сравнить сцену</span><span><kbd>F</kbd> карта фокуса</span><span><kbd>Z</kbd> 100%</span><span><kbd>Esc</kbd> назад</span></div>
+<div class="keys" id="keys" hidden><span><kbd>←</kbd><kbd>→</kbd> кадр</span><span><kbd>↑</kbd><kbd>↓</kbd> сцена</span><span><kbd>Пробел</kbd> крупно</span><span><kbd>P</kbd> отбор</span><span><kbd>X</kbd> брак</span><span><kbd>U</kbd> снять</span><span><kbd>1</kbd>–<kbd>5</kbd> звёзды, <kbd>0</kbd> сброс</span><span><kbd>6</kbd>–<kbd>9</kbd> цвет</span><span><kbd>⌘</kbd><kbd>Z</kbd> отменить</span><span><kbd>C</kbd> сравнить сцену</span><span><kbd>V</kbd> сравнить лица</span><span><kbd>F</kbd> карта фокуса</span><span><kbd>Z</kbd> 100%</span><span><kbd>Esc</kbd> назад</span></div>
 
 <style>
 .over{position:fixed;inset:0;z-index:20;background:light-dark(#e4e4e7,#0d0e10);display:flex;flex-direction:column}
@@ -228,7 +228,7 @@ kbd{font:600 12px Manrope,sans-serif;border:1px solid var(--line);border-bottom-
  <div class="strip" id="lpStrip"></div>
 </div>
 <div class="over" id="cp" hidden>
- <div class="lbar"><b id="cpTitle"></b><span class="inf">Клик или стрелки выбирают кадр, P и X ставят отметку, Пробел открывает крупно</span><span style="flex:1"></span><button data-k="KeyX" class="rj">Брак</button><button data-k="KeyP" class="pk">Отбор</button><button data-k="Escape">Закрыть</button></div>
+ <div class="lbar"><b id="cpTitle"></b><span class="inf">Клик или стрелки выбирают кадр, P и X ставят отметку, V показывает лица, Пробел открывает крупно</span><span style="flex:1"></span><button data-k="KeyV" id="bCf">Лица крупно</button><button data-k="KeyX" class="rj">Брак</button><button data-k="KeyP" class="pk">Отбор</button><button data-k="Escape">Закрыть</button></div>
  <div class="cgrid" id="cpGrid"></div>
 </div>
 <div class="modal" id="ex" hidden><div class="mbox">
@@ -264,10 +264,11 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RAW=/\.(cr2|cr3|crw|nef|nrw|arw|srf|sr2|raf|rw2|orf|pef|dng|3fr|fff|rwl|raw|srw|iiq|erf|kdc|mef|mos)$/i;
 const IMG=/\.(jpe?g|png|webp)$/i;
-const S={photos:[],scenes:[],vis:[],filter:'all',cur:0,sens:5,per:1,med:1,running:false,mode:'grid',map:false,zoom:false};
+const S={photos:[],scenes:[],vis:[],filter:'all',cur:0,sens:5,per:1,med:1,running:false,mode:'grid',map:false,zoom:false,gen:0,cf:false};
 let nextId=1,DL=null,DK=null;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const skey=p=>'mzg:'+p.rel+':'+p.size;
+/* marks are kept per shoot folder: cameras reuse file names, and uncompressed RAW files all have one size */
+const skey=p=>'mzg:'+(S.dir||'')+p.rel+':'+p.size;
 
 let tt;function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,ms)}
 
@@ -476,25 +477,27 @@ function addFiles(items,keepRel){
  const firsts=new Set(items.map(o=>o.rel.includes('/')?o.rel.split('/')[0]:''));
  if(!keepRel&&firsts.size===1&&!firsts.has(''))items.forEach(o=>o.rel=o.rel.slice(o.rel.indexOf('/')+1));
  const have=new Set(S.photos.map(p=>p.rel+':'+p.size)),groups=new Map();
- for(const o of items){const base=o.rel.replace(/\.[^./]+$/,'').toLowerCase(),e=groups.get(base)||{};if(RAW.test(o.file.name))e.raw=o;else e.img=o;groups.set(base,e)}
- let added=0;
+ for(const o of items){const base=o.rel.replace(/\.[^./]+$/,'').toLowerCase(),e=groups.get(base)||{};const k=RAW.test(o.file.name)?'raw':'img';if(e[k])groups.set(o.rel.toLowerCase(),{[k]:o});else{e[k]=o;groups.set(base,e)}}
+ let added=0,fromLr=0;
  for(const e of groups.values()){
   const o=e.raw||e.img;if(have.has(o.rel+':'+o.file.size))continue;
   const p={id:nextId++,name:o.file.name,rel:o.rel,size:o.file.size,file:o.file,isRaw:!!e.raw,pairRel:e.raw&&e.img?e.img.rel:null,st:{f:null,s:0,m:false}};
   const sv=loadMark(p);if(sv)p.st={f:sv.f||null,s:sv.s||0,l:sv.l||null,m:true,c:!!sv.c};
   const ai=SH&&shDir===S.dir&&SH.ai[p.rel]!=null?{why:SH.ai[p.rel]}:store.get('mzg:ai:'+skey(p));if(ai){p.cl=true;p.why=ai.why||''}
+  if(o.xm&&xmpAdopt(p,o.xm))fromLr++;
   S.photos.push(p);added++;
  }
  if(!added){toast('Эти фото уже добавлены');return}
  $('#empty').hidden=true;$('#wrap').hidden=false;$('#keys').hidden=false;$('#bExport').disabled=false;
- toast('Добавлено фото: '+added+'. Идёт анализ…');
+ if(fromLr)shootDirty();
+ toast('Добавлено фото: '+added+(fromLr?', оценок из Lightroom: '+fromLr:'')+'. Идёт анализ…');
  runQueue();
 }
 async function runQueue(){
  const pend=S.photos.filter(p=>!p.done&&!p.busy);if(!pend.length)return;
- S.running=true;let last=performance.now();progress();
- await Promise.all(pend.map(p=>{p.busy=true;return analyze(p).catch(e=>{p.err=String(e&&e.message||e);p.done=true}).finally(()=>{p.busy=false;progress();aiPump();const now=performance.now();if(now-last>Math.max(2500,S.photos.length*1.5)){last=now;regroup(false)}})}));
- if(S.photos.some(p=>!p.done))return;
+ const gen=S.gen;S.running=true;let last=performance.now();progress();
+ await Promise.all(pend.map(p=>{p.busy=true;return analyze(p).catch(e=>{p.err=String(e&&e.message||e);p.done=true}).finally(()=>{p.busy=false;if(gen!==S.gen){if(p.thumb)URL.revokeObjectURL(p.thumb);return}progress();aiPump();const now=performance.now();if(now-last>Math.max(2500,S.photos.length*1.5)){last=now;regroup(false)}})}));
+ if(gen!==S.gen||S.photos.some(p=>!p.done))return;
  S.running=false;regroup(true);progress();
  if(!S.restored){S.restored=true;const cr=store.get('mzg:cur'),t=S.vis.find(q=>q.rel===cr);if(t){S.cur=t.vi;markCur(true)}}
  const n=S.photos.filter(p=>p.err).length;
@@ -623,7 +626,7 @@ const asText=r=>typeof r==='string'?r:new TextDecoder().decode(r);
 const shootOn=()=>!!(SH&&S.dir&&shDir===S.dir&&DK&&DK.fs);
 async function shootLoad(dir){
  SH={v:1,m:{},ai:{},x:{}};shDir=dir;
- try{if(await DK.fs.exists(dir+SHF)){const o=JSON.parse(asText(await DK.fs.readFile(dir+SHF)));if(o&&typeof o==='object')SH={v:1,m:o.m||{},ai:o.ai||{},x:o.x||{}}}}catch(e){console.warn('shoot file',e)}
+ try{if(await DK.fs.exists(dir+SHF)){const o=JSON.parse(asText(await DK.fs.readFile(dir+SHF)));if(o&&typeof o==='object')SH={v:1,m:o.m||{},ai:o.ai||{},x:o.x||{}}}}catch(e){console.warn('shoot file',e);try{await DK.fs.copyFile(dir+SHF,dir+SHF+'.bak');toast('Файл с отметками повреждён, сохранена копия «'+SHF+'.bak»',7000)}catch(x){}}
 }
 function shootDirty(){if(!SH||!shDir)return;clearTimeout(shT);shT=setTimeout(shootFlush,400)}
 async function shootFlush(){
@@ -635,6 +638,22 @@ async function shootFlush(){
   S.shErr=false;
  }catch(e){if(!S.shErr){S.shErr=true;toast('Не получается сохранить отбор в папку съёмки: '+(e&&e.message||e),7000)}}
 }
+async function settle(){
+ clearTimeout(lrT);
+ for(let i=0;lrBusy&&i<100;i++)await new Promise(r=>setTimeout(r,50));
+ clearTimeout(lrT);if(lrOn()&&!S.running)await lrSync();
+ if(shT)await shootFlush();
+}
+/* forget the open shoot: stop its analysis and Claude, free its thumbnails, clear undo */
+function resetShoot(){
+ S.gen++;if(CL)CL.abort();
+ for(const m of [...Q,...LQ]){const j=jobs.get(m.id);jobs.delete(m.id);if(j)j.rej(new Error('closed'))}Q.length=0;LQ.length=0;
+ $('#lp').hidden=true;$('#cp').hidden=true;$('#del').hidden=true;document.body.classList.remove('ovl');$('#lpBox').classList.remove('zoom');$('#bZoom').classList.remove('on');
+ for(const p of S.photos)if(p.thumb)URL.revokeObjectURL(p.thumb);
+ for(const v of cache.values())v.then(b=>{try{b&&b.close&&b.close()}catch(e){}});cache.clear();
+ Object.assign(S,{photos:[],scenes:[],vis:[],groups:[],cur:0,restored:false,shown:null,running:false,mode:'grid',zoom:false});
+ UNDO.length=0;delList=[];stripKey='';lpSrc=null;$('#side').dataset.id='';
+}
 addEventListener('pagehide',()=>{if(shT)shootFlush()});
 addEventListener('visibilitychange',()=>{if(document.hidden&&shT)shootFlush()});
 function loadMark(p){
@@ -644,28 +663,29 @@ function loadMark(p){
 }
 
 /* ---------- Lightroom: write XMP next to RAW files right away ----------
-   Lightroom reads stars and colour labels from XMP, not its Pick flag.
-   Pick = green label, reject = rating -1, stars and colours as set. */
+   Lightroom Classic 13.2+ reads the Pick / Reject flag from xmpDM:pick. For older
+   versions and Bridge: pick = green label, reject = rating -1. Stars as set. */
 const LRAT=p=>p.st.f==='reject'?-1:(p.st.s||0);
 const LLAB=p=>p.st.l?LABN[p.st.l]:p.st.f==='pick'?'Green':'';
-const lsig=p=>LRAT(p)+'|'+LLAB(p);
+const LPK=p=>p.st.f==='pick'?'1':p.st.f==='reject'?'-1':'0';
+const lsig=p=>LRAT(p)+'|'+LLAB(p)+'|'+LPK(p),blank=s=>s==='0|'||s==='0||0';
 let lrT=0,lrBusy=false;
 const lrOn=()=>shootOn()&&store.get('mzg:lrsync')!==false;
 function lrQueue(){if(!lrOn())return;clearTimeout(lrT);lrT=setTimeout(lrSync,700)}
 async function lrSync(){
  if(!lrOn())return;if(lrBusy){lrQueue();return}lrBusy=true;
- const dir=S.dir;let n=0,fail=0;
+ const dir=S.dir,sh=SH;let n=0,fail=0;
  try{
   for(const p of S.photos){
    if(S.dir!==dir)break;
    if(!p.isRaw||!p.done||p.err)continue;
-   const s=lsig(p),old=SH.x[p.rel];
-   if(old===s||(old===undefined&&s==='0|'))continue;
+   const s=lsig(p),old=sh.x[p.rel];
+   if(old===s||(old===undefined&&blank(s)))continue;
    const x=dir+p.rel.replace(/\.[^./]+$/,'.xmp');
    try{
-    const t=(await DK.fs.exists(x))?setXmp(asText(await DK.fs.readFile(x)),LRAT(p),LLAB(p)):xmp(p);
-    if(t){await DK.fs.writeFile(x,t,'utf8');n++}
-    SH.x[p.rel]=s;
+    const o=(await DK.fs.exists(x))?asText(await DK.fs.readFile(x)):null,t=o==null?xmp(p):setXmp(o,p);
+    if(t&&t!==o)await DK.fs.writeFile(x,t,'utf8');
+    sh.x[p.rel]=s;n++;
    }catch(e){fail++}
   }
  }finally{lrBusy=false}
@@ -676,27 +696,52 @@ async function lrSync(){
 function lrStatus(){
  const el=$('#lrSt');if(!el)return;
  if(!lrOn()){el.textContent='';return}
- const n=S.photos.filter(p=>p.isRaw&&SH.x[p.rel]&&SH.x[p.rel]!=='0|').length;
+ const n=S.photos.filter(p=>p.isRaw&&SH.x[p.rel]&&!blank(SH.x[p.rel])).length;
  el.textContent=n?'Lightroom: XMP у '+n+' кадров':'';
 }
-/* change only rating and label inside any XMP (ours, Lightroom's, AI WEDDING EDITOR's) */
-function setXmp(o,r,ln){
+/* change only rating, label and flag inside any XMP (ours, Lightroom's, ExifTool's, AI WEDDING EDITOR's) */
+const LMAP={red:'red','красный':'red',yellow:'yellow','желтый':'yellow','жёлтый':'yellow',green:'green','зеленый':'green','зелёный':'green',blue:'blue','синий':'blue'};
+const lmap=t=>LMAP[String(t||'').trim().toLowerCase()]||null;
+const NSX='http://ns.adobe.com/xap/1.0/',NSD='http://ns.adobe.com/xmp/1.0/DynamicMedia/';
+function xget(t,name){const m=t.match(new RegExp('\\s'+name+'\\s*=\\s*(["\'])(.*?)\\1'))||t.match(new RegExp('<'+name+'>()([^<]*)</'+name+'>'));return m?m[2].trim():null}
+function xmpRead(t){return {r:Math.max(-1,Math.min(5,Math.round(+xget(t,'xmp:Rating')||0))),l:xget(t,'xmp:Label')||'',k:xget(t,'xmpDM:pick')||''}}
+function setXmp(o,p){
  if(!/<rdf:Description\b/.test(o))return null;
- const NS='xmlns:xmp="http://ns.adobe.com/xap/1.0/"';
  let t=o;
- if(!t.includes(NS))t=t.replace(/<rdf:Description\b/,m=>m+' '+NS);
- const put=(name,val)=>{
-  const at=new RegExp('\\s'+name+'="[^"]*"'),el=new RegExp('<'+name+'>[^<]*</'+name+'>[ \\t]*\\n?');
-  if(at.test(t)){t=t.replace(at,val==null?'':` ${name}="${val}"`);return}
-  if(el.test(t)){t=t.replace(el,val==null?'':`<${name}>${val}</${name}>\n`);return}
+ const put=(name,ns,val)=>{
+  const pre=name.split(':')[0],at=new RegExp('\\s'+name+'\\s*=\\s*(["\']).*?\\1'),el=new RegExp('<'+name+'>[^<]*</'+name+'>[ \\t]*\\n?');
+  if(at.test(t)){t=t.replace(at,()=>val==null?'':` ${name}="${val}"`);return}
+  if(el.test(t)){t=t.replace(el,m=>val==null?'':`<${name}>${val}</${name}>`+(m.endsWith('\n')?'\n':''));return}
   if(val==null)return;
-  const m=t.match(/<rdf:Description\b[^>]*xmlns:xmp="http:\/\/ns\.adobe\.com\/xap\/1\.0\/"/);
-  const i=m?t.indexOf(m[0]):t.indexOf('<rdf:Description'),L='<rdf:Description'.length;
-  t=t.slice(0,i+L)+` ${name}="${val}"`+t.slice(i+L);
+  const own=new RegExp('<rdf:Description\\b[^>]*\\sxmlns:'+pre+'\\s*=\\s*["\']'),m=t.match(own);
+  const i=(m?m.index:t.indexOf('<rdf:Description'))+'<rdf:Description'.length;
+  t=t.slice(0,i)+(m?'':` xmlns:${pre}="${ns}"`)+` ${name}="${val}"`+t.slice(i);
  };
- put('xmp:Rating',String(r));
- put('xmp:Label',ln?esc(ln):null);
+ const was=xmpRead(o),ln=LLAB(p),k=LPK(p);
+ put('xmp:Rating',NSX,String(LRAT(p)));
+ /* a label this program does not know (purple, own names) stays, unless a colour was chosen here */
+ if(!(was.l&&(p.st.l?lmap(was.l)===p.st.l:!lmap(was.l))))put('xmp:Label',NSX,ln?esc(ln):null);
+ if(k!=='0'||was.k)put('xmpDM:pick',NSD,k);
+ if(k!=='0'||xget(o,'xmpDM:good')!=null)put('xmpDM:good',NSD,k==='1'?'true':k==='-1'?'false':null);
  return t;
+}
+/* stars, colours and flags set in Lightroom before or after us win over the automatic selection */
+function xmpAdopt(p,x){
+ const last=SH&&SH.x[p.rel],cur=x.r+'|'+x.l;
+ if(last){const a=last.split('|');if(a[0]+'|'+a[1]===cur&&(a[2]===undefined||!x.k||x.k===a[2]))return false}
+ else if(p.st.m||(cur==='0|'&&(!x.k||x.k==='0')))return false;
+ let f=x.k==='1'?'pick':x.k==='-1'||x.r===-1?'reject':x.k==='0'?null:last?p.st.f:null;
+ if(f==='reject'&&x.r>=0&&x.k!=='-1')f=null;
+ let l=lmap(x.l);if(l==='green'&&f==='pick')l=null;
+ p.st={f,s:Math.max(0,x.r),l,m:true,c:false};
+ if(shootOn())SH.m[p.rel]={f,s:p.st.s,l,c:false,z:p.size};
+ return true;
+}
+/* read the XMP files that already lie next to the RAW files */
+async function xmpScan(out){
+ const xs=out.xmp;if(!xs||!xs.size)return;
+ const list=out.map(o=>[o,xs.get(o.rel.replace(/\.[^./]+$/,'').toLowerCase())]).filter(([o,x])=>x&&RAW.test(o.file.name));let i=0;
+ await Promise.all(Array.from({length:12},async()=>{while(i<list.length){const [o,x]=list[i++];try{o.xm=xmpRead(asText(await DK.fs.readFile(S.dir+x)))}catch(e){}}}));
 }
 function after(p,adv){
  updateCard(p);
@@ -718,7 +763,9 @@ function full(p,max){
  const k=p.id+':'+max;
  if(cache.has(k)){const v=cache.get(k);cache.delete(k);cache.set(k,v);return v}
  const pr=job({op:'full',file:p.file,isRaw:p.isRaw,max},true).catch(()=>null);cache.set(k,pr);
- while(cache.size>10){const [fk,fv]=cache.entries().next().value;cache.delete(fk);fv.then(b=>{try{b&&b.close&&b.close()}catch(e){}})}
+ const drop=fk=>{const fv=cache.get(fk);cache.delete(fk);fv.then(b=>{try{b&&b.close&&b.close()}catch(e){}})};
+ const big=[...cache.keys()].filter(x=>x.endsWith(':'+LMAX));while(big.length>2)drop(big.shift());
+ while(cache.size>10)drop(cache.keys().next().value);
  return pr;
 }
 /* ---------- close-ups panel: faces, or the sharpest areas ---------- */
@@ -758,13 +805,13 @@ function loupeTags(){
  let t='';if(p.st.f==='pick')t+='<i style="background:var(--pick)">Отбор</i>';if(p.st.f==='reject')t+='<i style="background:var(--rej)">Брак</i>';if(p.isBest)t+='<i style="background:var(--gold);color:#111">Лучший в сцене</i>';if(p.st.s)t+=`<i style="background:#000a;color:var(--gold)">${stars(p.st.s)}</i>`;if(p.st.l)t+=`<i style="background:${LAB[p.st.l]}">цвет</i>`;
  $('#lpTag').innerHTML=t;
  $('#lpInfo').textContent=`Сцена ${p.scene.n} · резкость ${pct(p)} · ${hm(p.time)}`+(p.blurry?' · нерезкий':p.soft?' · мягкий фокус':'')+(p.blown>.08?' · пересвет':'')+(p.blink?' · закрыты глаза':'')+(p.emo?' · '+p.emo:'')+(p.why?' · ИИ: '+p.why:'');
- $('#lpStrip').querySelectorAll('img').forEach(im=>{const q=S.vis[+im.dataset.i];if(q)im.className=(q===p?'on ':'')+(q.st.f||'')});
+ const byId=new Map(S.vis.map(q=>[q.id,q]));$('#lpStrip').querySelectorAll('img').forEach(im=>{const q=byId.get(+im.dataset.id);if(q)im.className=(q===p?'on ':'')+(q.st.f||'')});
 }
 let stripKey='';
 function buildStrip(){
  const key=S.vis.length+':'+S.renderN;if(key===stripKey)return;stripKey=key;
  let h='',sc=null;
- for(const q of S.vis){if(q.scene!==sc){sc=q.scene;h+=`<span class="sl">Сцена ${sc.n}</span>`}h+=`<img src="${q.thumb}" data-i="${q.vi}" loading="lazy" alt="">`}
+ for(const q of S.vis){if(q.scene!==sc){sc=q.scene;h+=`<span class="sl">Сцена ${sc.n}</span>`}h+=`<img src="${q.thumb}" data-id="${q.id}" loading="lazy" alt="">`}
  $('#lpStrip').innerHTML=h;
 }
 $('#lpStrip').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('#lpStrip').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
@@ -772,7 +819,7 @@ function showLoupe(){
  const p=S.vis[S.cur];if(!p)return;
  S.mode='loupe';$('#lp').hidden=false;document.body.classList.add('ovl');$('#lpName').textContent=p.name;
  buildStrip();loupeTags();
- const on=$('#lpStrip').querySelector(`img[data-i="${p.vi}"]`);on&&on.scrollIntoView({inline:'center',block:'nearest'});
+ const on=$('#lpStrip').querySelector(`img[data-id="${p.id}"]`);on&&on.scrollIntoView({inline:'center',block:'nearest'});
  drawMap(p);
  side(p,$('#lpSide'),full(p,lmax()));
  const im=new Image();im.onload=()=>{if(S.vis[S.cur]===p&&lpSrc!==p){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);paint(c)}};im.src=p.thumb;
@@ -806,10 +853,11 @@ function hiRes(p){
 }
 $('#lpSide').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const rx=+f.dataset.cx,ry=+f.dataset.cy;if(!S.zoom)zoom(rx,ry);else{const box=$('#lpBox'),st=$('#lpStage');box.scrollLeft=rx*st.offsetWidth-box.clientWidth/2;box.scrollTop=ry*st.offsetHeight-box.clientHeight/2}});
 $('#side').addEventListener('click',e=>{if(e.target.closest('figure'))showLoupe()});
-$('#lpStrip').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null){S.cur=+i;showLoupe()}});
+$('#lpStrip').addEventListener('click',e=>{const q=byPid(e.target.dataset&&e.target.dataset.id);if(q){S.cur=q.vi;showLoupe()}});
 addEventListener('resize',()=>{if(S.mode==='loupe')fit()});
 
 /* ---------- compare ---------- */
+const byPid=id=>id==null?null:S.vis.find(q=>q.id===+id);
 function showCompare(scene){
  const p=S.vis[S.cur];scene=scene||p&&p.scene;if(!scene)return;
  let items=S.vis.filter(q=>q.scene===scene);
@@ -817,28 +865,35 @@ function showCompare(scene){
  if(!items.includes(S.vis[S.cur]))S.cur=items[0].vi;
  S.mode='compare';$('#lp').hidden=true;$('#cp').hidden=false;document.body.classList.add('ovl');
  const n=items.length;$('#cpGrid').style.setProperty('--cols',n<=2?n:n<=4?2:n<=9?3:4);
+ $('#bCf').classList.toggle('on',S.cf);
  $('#cpTitle').textContent=`Сцена ${scene.n} · ${scene.items.length} фото`;
- $('#cpGrid').innerHTML=items.map(q=>`<div class="cell" data-i="${q.vi}"><canvas></canvas><div><b>${esc(q.name)}</b><span>резкость ${pct(q)}</span><span class="mk"></span></div></div>`).join('');
+ $('#cpGrid').innerHTML=items.map(q=>`<div class="cell" data-id="${q.id}"><canvas></canvas><div><b>${esc(q.name)}</b><span>резкость ${pct(q)}</span><span class="mk"></span></div></div>`).join('');
  $('#cpGrid').querySelectorAll('.cell').forEach(cell=>{
-  const q=S.vis[+cell.dataset.i],cv=cell.querySelector('canvas');
-  const im=new Image();im.onload=()=>{if(!cv.width){cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0)}};im.src=q.thumb;
-  full(q,1800).then(c=>{if(c){cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0)}});
+  const q=byPid(cell.dataset.id),cv=cell.querySelector('canvas'),x=cv.getContext('2d');let sharp=false;
+  const draw=(c,W,H)=>{
+   const f=S.cf&&q.faces&&q.faces[0];
+   if(!f){cv.width=W;cv.height=H;x.drawImage(c,0,0);return}
+   const sz=Math.min(Math.max(f.w*W,f.h*H)*1.9,W,H),x0=Math.max(0,Math.min(W-sz,(f.x+f.w/2)*W-sz/2)),y0=Math.max(0,Math.min(H-sz,(f.y+f.h/2)*H-sz/2)),o=Math.max(1,Math.round(sz));
+   cv.width=cv.height=o;x.drawImage(c,x0,y0,sz,sz,0,0,o,o);
+  };
+  const im=new Image();im.onload=()=>{if(!sharp)draw(im,im.naturalWidth,im.naturalHeight)};im.src=q.thumb;
+  full(q,S.cf?3000:1800).then(c=>{if(c){sharp=true;draw(c,c.width,c.height)}});
  });
  drawCompareMarks();
 }
 function drawCompareMarks(){
  $('#cpGrid').querySelectorAll('.cell').forEach(cell=>{
-  const q=S.vis[+cell.dataset.i];cell.className='cell '+(q.st.f||'')+(q.vi===S.cur?' on':'');
+  const q=byPid(cell.dataset.id);if(!q)return;cell.className='cell '+(q.st.f||'')+(q.vi===S.cur?' on':'');
   cell.querySelector('.mk').textContent=(q.isBest?'лучший · ':'')+(q.st.f==='pick'?'отбор':q.st.f==='reject'?'брак':'')+(q.st.s?' '+stars(q.st.s):'');
  });
 }
-$('#cpGrid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c){S.cur=+c.dataset.i;drawCompareMarks()}});
-$('#cpGrid').addEventListener('dblclick',e=>{const c=e.target.closest('.cell');if(c){S.cur=+c.dataset.i;showLoupe()}});
+$('#cpGrid').addEventListener('click',e=>{const c=e.target.closest('.cell'),q=c&&byPid(c.dataset.id);if(q){S.cur=q.vi;drawCompareMarks()}});
+$('#cpGrid').addEventListener('dblclick',e=>{const c=e.target.closest('.cell'),q=c&&byPid(c.dataset.id);if(q){S.cur=q.vi;showLoupe()}});
 
 /* ---------- keyboard ---------- */
 function key(code,e){
  const p=S.vis[S.cur];
- if(code==='Escape'){if(!$('#del').hidden){$('#del').hidden=true;return}if(!$('#ex').hidden){$('#ex').hidden=true;return}if(S.mode==='loupe'&&S.zoom){zoom();return}closeOver();return}
+ if(code==='Escape'){if(!$('#del').hidden){$('#del').hidden=true;return}if(!$('#ex').hidden){$('#ex').hidden=true;return}if(!$('#keyM').hidden){$('#keyNo').click();return}if(S.mode==='loupe'&&S.zoom){zoom();return}closeOver();return}
  if(!$('#ex').hidden||!$('#del').hidden||!$('#keyM').hidden)return;
  if(code==='Delete'||code==='Backspace')return askDelete([p]);
  if(code==='ArrowRight'||code==='KeyL')return move(1);
@@ -852,11 +907,14 @@ function key(code,e){
  if(/^Digit[0-5]$/.test(code))return setStars(p,+code[5]);
  if(/^Digit[6-9]$/.test(code))return setLabel(p,['red','yellow','green','blue'][+code[5]-6]);
  if(code==='KeyC'){if(S.mode==='compare')return closeOver();return showCompare()}
+ if(code==='KeyV'){if(S.mode==='compare')S.cf=!S.cf;else S.cf=true;return showCompare()}
  if(code==='KeyF'){S.map=!S.map;if(p&&S.mode==='loupe')drawMap(p);return}
  if(code==='KeyZ'&&S.mode==='loupe')return zoom();
  if(code==='KeyG')return closeOver();
 }
 addEventListener('keydown',e=>{
+ /* an open dialog gets the keys itself: Enter presses its button */
+ if(['ex','del','keyM'].some(k=>!$('#'+k).hidden)){if(e.code==='Escape')key('Escape',e);return}
  if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'&&S.photos.length){e.preventDefault();return undo()}
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT')&&e.code!=='Escape')return;
@@ -876,26 +934,64 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(
 $('#sens').addEventListener('input',e=>{S.sens=+e.target.value;clearTimeout(S.st);S.st=setTimeout(()=>regroup(!S.running),150)});
 $('#per').addEventListener('change',e=>{S.per=+e.target.value;autoCull();render()});
 $('#size').addEventListener('input',e=>document.documentElement.style.setProperty('--th',e.target.value+'px'));
+/* sliders and lists give the keyboard back to the photos, and keep their values */
+for(const k of ['sens','per','size'])$('#'+k).addEventListener('change',e=>{e.target.blur();store.set('mzg:ui',{sens:+$('#sens').value,per:+$('#per').value,size:+$('#size').value})});
+function uiLoad(){const u=store.get('mzg:ui');if(!u)return;S.sens=u.sens||5;S.per=u.per||1;$('#sens').value=S.sens;$('#per').value=S.per;$('#size').value=u.size||150;document.documentElement.style.setProperty('--th',(u.size||150)+'px')}
+uiLoad();
 $('#bAuto').addEventListener('click',()=>{S.photos.forEach(p=>{if(p.st.m&&!p.st.f&&!p.st.s)p.st.m=false});autoCull();render();toast('Автоотбор обновлён. Ваши ручные отметки сохранены.')});
 
 /* ---------- opening files ---------- */
 const OWN=/^Mirzakhanyangallery - /;
 async function walk(dir,path,out){for await(const [name,h] of dir.entries()){if(name.startsWith('.')||OWN.test(name))continue;if(h.kind==='file'){if(RAW.test(name)||IMG.test(name))out.push({file:await h.getFile(),rel:path+name})}else await walk(h,path+name+'/',out)}}
 async function openRoot(root){
- if(S.photos.length){S.photos=[];S.scenes=[];S.vis=[];S.cur=0;S.restored=false;cache.clear()}
+ resetShoot();
  S.root=root;$('#bResume').hidden=true;toast('Читаю папку «'+root.name+'»…');
  const out=[];try{await walk(root,'',out)}catch(e){toast('Не удалось прочитать папку');return}
  cput('kv','root',root);addFiles(out,true);
 }
-async function deskList(dir,rel,out){if(DK.readdirStat){const es=await DK.readdirStat(dir+rel);for(const e of es){if(e.name.startsWith('.')||OWN.test(e.name))continue;if(e.isDirectory)await deskList(dir,rel+e.name+'/',out);else if(e.isFile&&(RAW.test(e.name)||IMG.test(e.name)))out.push({file:{path:dir+rel+e.name,name:e.name,size:e.size||0,lastModified:Math.floor(e.mtimeMs||0)},rel:rel+e.name})}return}const es=await DK.fs.readdir(dir+rel);for(const e of es){if(e.name.startsWith('.')||OWN.test(e.name))continue;if(e.isDirectory)await deskList(dir,rel+e.name+'/',out);else if(e.isFile&&(RAW.test(e.name)||IMG.test(e.name))){const st=await DK.fs.stat(dir+rel+e.name);out.push({file:{path:dir+rel+e.name,name:e.name,size:st.size,lastModified:Math.floor(st.mtimeMs)},rel:rel+e.name})}}}
-async function openDeskDir(dir){
- if(S.photos.length){S.photos=[];S.scenes=[];S.vis=[];S.cur=0;S.restored=false;cache.clear()}
- if(shT)await shootFlush();
- S.dir=dir;store.set('mzg:dir',dir);addRecent(dir);$('#bResume').hidden=true;
+async function deskList(dir,rel,out){
+ out.xmp=out.xmp||new Map();
+ let es;if(DK.readdirStat)es=await DK.readdirStat(dir+rel);else es=await DK.fs.readdir(dir+rel);
+ for(const e of es){
+  if(e.name.startsWith('.')||OWN.test(e.name))continue;
+  if(e.isDirectory){await deskList(dir,rel+e.name+'/',out);continue}
+  if(!e.isFile)continue;
+  if(/\.xmp$/i.test(e.name)){out.xmp.set((rel+e.name).slice(0,-4).toLowerCase(),rel+e.name);continue}
+  if(!RAW.test(e.name)&&!IMG.test(e.name))continue;
+  const st=DK.readdirStat?e:await DK.fs.stat(dir+rel+e.name);
+  out.push({file:{path:dir+rel+e.name,name:e.name,size:st.size||0,lastModified:Math.floor(st.mtimeMs||0)},rel:rel+e.name});
+ }
+}
+/* only: a set of paths inside dir, when separate files or several folders were given */
+async function openDeskDir(dir,only){
+ await settle();resetShoot();const gen=S.gen;
+ S.dir=dir;$('#bResume').hidden=true;
+ if(only)drawRecent();else{store.set('mzg:dir',dir);addRecent(dir)}
  toast('Читаю папку «'+dir.replace(/\/$/,'').split('/').pop()+'»…');
- await shootLoad(dir);lrStatus();
- const out=[];try{await deskList(dir,'',out)}catch(e){toast('Не удалось прочитать папку: '+(e&&e.message||e));return}
+ await shootLoad(dir);if(gen!==S.gen)return;lrStatus();
+ const out=[];
+ try{
+  if(only){for(const q of only)if(q.dir)await deskList(dir,q.rel+'/',out);
+   const at=new Set(only.filter(q=>!q.dir).map(q=>q.rel.slice(0,q.rel.lastIndexOf('/')+1))),want=new Set(only.map(q=>q.rel));
+   for(const r of at){const es=await DK.fs.readdir(dir+r);out.xmp=out.xmp||new Map();
+    for(const e of es){const rel=r+e.name;if(/\.xmp$/i.test(rel)&&!e.name.startsWith('.'))out.xmp.set(rel.slice(0,-4).toLowerCase(),rel);
+     if(want.has(rel)&&(RAW.test(e.name)||IMG.test(e.name))&&e.isFile){const st=await DK.fs.stat(dir+rel);out.push({file:{path:dir+rel,name:e.name,size:st.size,lastModified:Math.floor(st.mtimeMs)},rel})}}}
+  }else await deskList(dir,'',out);
+  if(gen!==S.gen)return;await xmpScan(out);
+ }catch(e){if(gen===S.gen){toast('Не удалось прочитать папку: '+(e&&e.message||e));emptyView()}return}
+ if(gen!==S.gen)return;
+ if(!out.length)emptyView();
  addFiles(out,true);aiInit();
+}
+/* files or folders dropped on the window or picked one by one: opened from their real place on the disk */
+async function openPaths(paths){
+ paths=paths.filter(Boolean).map(p=>p.replace(/\/+$/,''));if(!paths.length)return toast('Не удалось узнать, где лежат эти файлы');
+ const it=[];for(const p of paths){try{it.push({p,dir:(await DK.fs.stat(p)).isDirectory})}catch(e){}}
+ if(!it.length)return toast('Файлы не найдены');
+ if(it.length===1&&it[0].dir)return openDeskDir(it[0].p+'/');
+ let base=it[0].p.slice(0,it[0].p.lastIndexOf('/')+1);
+ for(const q of it)while(!q.p.startsWith(base))base=base.slice(0,base.lastIndexOf('/',base.length-2)+1);
+ return openDeskDir(base,it.map(q=>({rel:q.p.slice(base.length),dir:q.dir})));
 }
 async function deskPick(){
  try{
@@ -920,7 +1016,7 @@ async function resume(){
 const pickFiles=()=>$('#inFiles').click();
 $('#bFolder').onclick=pickFolder;$('#bFolder2').onclick=pickFolder;$('#bFiles').onclick=pickFiles;$('#bFiles2').onclick=pickFiles;
 $('#inFolder').addEventListener('change',e=>{addFiles([...e.target.files].map(f=>({file:f,rel:f.webkitRelativePath||f.name})));e.target.value=''});
-$('#inFiles').addEventListener('change',e=>{addFiles([...e.target.files].map(f=>({file:f,rel:f.name})));e.target.value=''});
+$('#inFiles').addEventListener('change',e=>{if(DK&&DK.pathForFile){const ps=[...e.target.files].map(f=>DK.pathForFile(f));e.target.value='';openPaths(ps);return}addFiles([...e.target.files].map(f=>({file:f,rel:f.name})));e.target.value=''});
 async function readEntry(en,path,out){
  if(en.isFile){const f=await new Promise((r,j)=>en.file(r,j));out.push({file:f,rel:path+f.name})}
  else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise((r,j)=>rd.readEntries(r,j));for(const c of b)await readEntry(c,path+en.name+'/',out)}while(b.length)}
@@ -929,6 +1025,7 @@ addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('ove
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop').classList.remove('over')});
 addEventListener('drop',async e=>{
  e.preventDefault();$('#drop').classList.remove('over');
+ if(DK&&DK.pathForFile){const ps=[...e.dataTransfer.files].map(f=>DK.pathForFile(f));if(ps.length)openPaths(ps);return}
  const out=[],ents=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
  if(ents.length){toast('Читаю папку…');for(const en of ents)await readEntry(en,'',out)}
  else for(const f of e.dataTransfer.files)out.push({file:f,rel:f.name});
@@ -937,8 +1034,9 @@ addEventListener('drop',async e=>{
 
 /* ---------- export ---------- */
 function xmp(p){
- const r=p.st.f==='reject'?-1:p.st.s,ln=p.st.l?LABN[p.st.l]:p.st.f==='pick'?'Green':'',lab=ln?`\n    xmp:Label="${ln}"`:'';
- return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Mirzakhanyangallery">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about=""\n    xmlns:xmp="http://ns.adobe.com/xap/1.0/"\n    xmp:Rating="${r}"${lab}/>\n </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end="w"?>\n`;
+ const r=p.st.f==='reject'?-1:p.st.s,ln=p.st.l?LABN[p.st.l]:p.st.f==='pick'?'Green':'',lab=ln?`\n    xmp:Label="${ln}"`:'',k=LPK(p),fl=k==='0'?'':`\n    xmpDM:pick="${k}"\n    xmpDM:good="${k==='1'}"`;
+ return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Mirzakhanyangallery">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about=""\n    xmlns:xmp="http://ns.adobe.com/xap/1.0/"\n    xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/"
+    xmp:Rating="${r}"${lab}${fl}/>\n </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end="w"?>\n`;
 }
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
@@ -1001,7 +1099,7 @@ async function target(){
 /* our own XMP (AI WEDDING EDITOR or this gallery): replace only rating and label, keep the rest */
 function mergeXmp(o,p){
  if(/x:xmptk="Mirzakhanyangallery"/.test(o))return xmp(p);
- return setXmp(o,LRAT(p),LLAB(p));
+ return setXmp(o,p);
 }
 $('#exGo').onclick=async()=>{
  const b=$('#exGo');b.disabled=true;b.textContent='Работаю…';
@@ -1009,6 +1107,9 @@ $('#exGo').onclick=async()=>{
   const T=await target();if(!T){toast('Папка не выбрана');return}
   const sub='Mirzakhanyangallery - отбор/',doX=$('#exX').checked,doC=$('#exC').checked;
   let w=0,upd=0,kept=0,miss=0,cp=0,i=0;
+  /* two cards may hold different photos with one name: those copies get the folder name in front */
+  const cnt=new Map();for(const p of S.photos)for(const r of [p.rel,p.pairRel].filter(Boolean)){const n=r.split('/').pop().toLowerCase();cnt.set(n,(cnt.get(n)||0)+1)}
+  const flat=r=>{const n=r.split('/').pop();return cnt.get(n.toLowerCase())>1?r.split('/').join(' - '):n};
   for(const p of S.photos){
    if(!p.done||p.err)continue;
    if(++i%25===0)b.textContent='Работаю… '+i;
@@ -1016,7 +1117,8 @@ $('#exGo').onclick=async()=>{
    if(doX&&p.isRaw&&(p.st.f||p.st.s||p.st.l)){const x=p.rel.replace(/\.[^./]+$/,'.xmp');if(!(await T.exists(x))){await T.write(x,xmp(p));w++}else{const o=await T.read(x).catch(()=>'');const t=mergeXmp(o,p);if(t){await T.write(x,t);upd++}else kept++}if(shootOn())SH.x[p.rel]=lsig(p)}
    if(doC&&p.st.f==='pick'){
     await T.mkdir(sub);
-    for(const rel of [p.rel,p.pairRel].filter(Boolean)){const t=sub+rel.split('/').pop();if(await T.exists(t))continue;if(await T.exists(rel)){await T.copy(rel,t);cp++}}
+    for(const rel of [p.rel,p.pairRel].filter(Boolean)){const t=sub+flat(rel);if(!(await T.exists(t))&&await T.exists(rel)){await T.copy(rel,t);cp++}}
+    if(p.isRaw){const nx=s=>s.replace(/\.[^./]+$/,'.xmp'),a=nx(p.rel),b=sub+nx(flat(p.rel));if(await T.exists(a)&&!(await T.exists(b)))await T.copy(a,b)}
    }
   }
   if(shootOn()){shootDirty();lrStatus()}
@@ -1146,15 +1248,14 @@ $('#recent').addEventListener('click',async e=>{
  openDeskDir(d);
 });
 /* close the open shoot: back to the start screen; marks stay saved in its folder */
-async function closeShoot(){
- if(shT)await shootFlush();
- for(const m of [...Q,...LQ]){const j=jobs.get(m.id);jobs.delete(m.id);if(j)j.rej(new Error('closed'))}Q.length=0;LQ.length=0;
- if(S.mode!=='grid'){$('#lp').hidden=true;$('#cp').hidden=true;document.body.classList.remove('ovl');S.mode='grid';S.zoom=false}
- S.photos=[];S.scenes=[];S.vis=[];S.groups=[];S.cur=0;S.restored=false;S.shown=null;S.dir=null;S.running=false;cache.clear();SH=null;shDir=null;
- store.set('mzg:dir',null);
- $('#grid').innerHTML='';$('#scl').innerHTML='';$('#side').innerHTML='<h4>Лица крупно</h4><p class="sub">Выберите кадр.</p>';$('#side').dataset.id='';
+function emptyView(){
+ $('#grid').innerHTML='';$('#scl').innerHTML='';$('#side').innerHTML='<h4>Лица крупно</h4><p class="sub">Выберите кадр.</p>';
  $('#wrap').hidden=true;$('#keys').hidden=true;$('#empty').hidden=false;$('#bExport').disabled=true;
- progress();tabs();lrStatus();scrollTo(0,0);toast('Съёмка закрыта. Отметки сохранены в её папке.');
+ progress();tabs();lrStatus();scrollTo(0,0);
+}
+async function closeShoot(){
+ await settle();resetShoot();S.dir=null;SH=null;shDir=null;
+ store.set('mzg:dir',null);emptyView();toast('Съёмка закрыта. Отметки сохранены в её папке.');
 }
 /* ---------- delete to Trash ---------- */
 const canTrash=()=>!!(DK&&DK.shell&&DK.shell.trashItem&&!DK.native&&S.dir);
@@ -1226,14 +1327,15 @@ async function claudeCull(){
  const all=[];for(const s of S.scenes)for(const p of s.items)if(p.done&&!p.err&&!p.cl&&p.thumbBlob)all.push(p);
  if(!all.length)return toast('ИИ уже посмотрел все кадры этой съёмки');
  const N=16,btn=$('#bClaude');CL=new AbortController();btn.textContent='Остановить ИИ';
- let done=0,stopped=false,errShown=false;
+ let done=0,stopped=false,errShown=false;const gen=S.gen,me=CL;
  for(let i=0;i<all.length;i+=N){
-  if(CL.signal.aborted){stopped=true;break}
+  if(me.signal.aborted){stopped=true;break}
   const b=all.slice(i,i+N);aiSt(`Claude смотрит кадры: ${done} из ${all.length}`);
   const meta=b.map((p,j)=>`${j+1}: сцена ${p.scene.n}, резкость ${pct(p)}${p.blink?', закрыты глаза':''}${p.emo?', '+p.emo:''}${p.faces&&p.faces.length?', лиц '+p.faces.length:''}`).join('\n');
   try{
    const img=await csheet(b);
-   const r=await SMP.json(CPROMPT+meta+`\n\nОтветь только JSON-массивом, по одному объекту на каждый из ${b.length} кадров: [{"n":1,"keep":true,"best":false,"why":"коротко по-русски, до 10 слов"}]`,{images:[img],signal:CL.signal});
+   const r=await SMP.json(CPROMPT+meta+`\n\nОтветь только JSON-массивом, по одному объекту на каждый из ${b.length} кадров: [{"n":1,"keep":true,"best":false,"why":"коротко по-русски, до 10 слов"}]`,{images:[img],signal:me.signal});
+   if(gen!==S.gen)break;
    for(const o of Array.isArray(r)?r:[]){
     const p=b[(+o.n)-1];if(!p)continue;
     p.cl=true;p.why=String(o.why||'').slice(0,140);store.set('mzg:ai:'+skey(p),{why:p.why});if(shootOn()){SH.ai[p.rel]=p.why;shootDirty()}
@@ -1251,7 +1353,9 @@ async function claudeCull(){
    toast('Ошибка Claude: '+(e&&e.message||c),7000);stopped=errShown=true;break;
   }
  }
- CL=null;btn.textContent='ИИ-отбор Claude';aiSt(AI.on?'ИИ: глаза и эмоции включены':'');render();
+ CL=null;btn.textContent='ИИ-отбор Claude';
+ if(gen!==S.gen){aiSt('');setTimeout(autoAI,800);return}
+ aiSt(AI.on?'ИИ: глаза и эмоции включены':'');render();
  const pk=S.photos.filter(p=>p.st.f==='pick').length;
  if(!errShown)toast((stopped?'ИИ-отбор остановлен. ':'ИИ-отбор готов. ')+'Отобрано '+pk+' из '+S.photos.length+'. Причины видны под каждым кадром.',6000);
 }
@@ -1282,8 +1386,10 @@ $('#keyGo').onclick=async()=>{
 };
 $('#keyIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#keyGo').click();if(e.key==='Escape')$('#keyNo').click();e.stopPropagation()});
 /* AI culling starts by itself once a shoot is analysed */
-let autoAsked=false;
+let autoAsked=false,autoT=0;
 async function autoAI(){
+ /* first let the local check of eyes and faces finish: Claude gets its results */
+ if(aiBusy){clearTimeout(autoT);autoT=setTimeout(autoAI,2000);return}
  if(!SMP||CL||S.running||store.get('mzg:aiauto')===false)return;
  if(!S.photos.some(p=>p.done&&!p.err&&!p.cl))return;
  if(SMP.api&&!(await SMP.api.hasKey())){if(!autoAsked){autoAsked=true;toast('Для автоматического ИИ-отбора добавьте ключ Claude (кнопка «Ключ ИИ»)',7000)}return}
@@ -1305,7 +1411,7 @@ function icon(){
 }
 const st0=()=>false;
 /* app settings (last folder, recent shoots) kept in a file, not only in browser storage */
-const APPK=new Set(['mzg:dir','mzg:dirs','mzg:cur','mzg:lrsync','mzg:aiauto','mzg:view','mzg:noask']);
+const APPK=new Set(['mzg:dir','mzg:dirs','mzg:cur','mzg:lrsync','mzg:aiauto','mzg:view','mzg:noask','mzg:ui']);
 async function deskKv(d){
  try{
   const base='~/Library/Application Support/Mirzakhanyangallery/',f=base+'settings.json';
@@ -1329,7 +1435,7 @@ if(window.claude&&claude.use){
   if(d&&d.fs){
    document.body.classList.add('desk');
    const st=await d.permissions.state('full-access').catch(()=>'unavailable');
-   if(st==='granted')await deskKv(d);
+   if(st==='granted')await deskKv(d);uiLoad();if(d.onFlush)d.onFlush(settle);
    $('#bDel').hidden=!(d.shell&&d.shell.trashItem);$('#askWrap').hidden=$('#bDel').hidden;$('#delAsk').checked=!noAsk();drawRecent();
    $('#lrWrap').hidden=false;$('#lrSync').checked=store.get('mzg:lrsync')!==false;
    d.app.dock.setIcon(icon()).catch(()=>{});
